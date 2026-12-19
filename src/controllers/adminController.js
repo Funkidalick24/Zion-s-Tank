@@ -1,6 +1,6 @@
 // Admin controllers
 
-const { User, Denomination } = require('../models');
+const { User, Denomination, Product, Verification, Event } = require('../models');
 
 /**
  * Get all users for admin management
@@ -279,7 +279,26 @@ async function deleteDenomination(req, res) {
   }
 }
 
+
+async function getAdminOverview(req, res) {
+  try {
+    const [totalMembers, activeMembers, verifiedMembers, pendingProducts, pendingVerifications, upcomingEvents] = await Promise.all([
+      User.count(),
+      User.count({ where: { isActive: true } }),
+      User.count({ where: { isVerified: true, isActive: true } }),
+      Product.count({ where: { isApproved: false, isActive: true } }),
+      Verification.count({ where: { status: 'pending' } }),
+      Event.count({ where: { eventDate: { [require('sequelize').Op.gte]: new Date() } } })
+    ]);
+    return res.json({ success: true, overview: { totalMembers, activeMembers, verifiedMembers, pendingProducts, pendingVerifications, upcomingEvents } });
+  } catch (error) {
+    console.error('Get admin overview error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to load admin overview.' });
+  }
+}
+
 module.exports = {
+  getAdminOverview,
   getUsers,
   updateUserRole,
   updateUserVerification,
