@@ -3,6 +3,8 @@ const express = require('express');
 const router = express.Router();
 const {
   getAdminOverview,
+  getPendingProducts,
+  moderateProduct,
   getUsers,
   updateUserRole,
   updateUserVerification,
@@ -31,6 +33,8 @@ router.use(requireAdmin);
 
 // Admin overview and user management routes
 router.get('/overview', getAdminOverview);
+router.get('/products/pending', getPendingProducts);
+router.patch('/products/:productId/moderation', moderateProduct);
 router.get('/users', getUsers);
 router.put('/users/:userId/role', updateUserRole);
 router.put('/users/:userId/verify', updateUserVerification);

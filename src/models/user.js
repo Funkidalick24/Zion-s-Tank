@@ -82,6 +82,7 @@ const User = sequelize.define('User', {
     defaultValue: true,
     field: 'is_active'
   },
+  tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: 'token_version' },
   trustScore: {
     type: DataTypes.DECIMAL(3, 2),
     allowNull: true,

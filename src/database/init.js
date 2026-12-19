@@ -14,6 +14,10 @@ async function ensureSchema() {
     });
   }
 
+  if (!usersTable.token_version) {
+    await queryInterface.addColumn('users', 'token_version', { type: sequelize.Sequelize.INTEGER, allowNull: false, defaultValue: 0 });
+  }
+
   const productsTable = await queryInterface.describeTable('products');
   if (!productsTable.is_approved) {
     await queryInterface.addColumn('products', 'is_approved', {
@@ -22,6 +26,9 @@ async function ensureSchema() {
       defaultValue: false
     });
   }
+  if (!productsTable.moderation_note) {
+    await queryInterface.addColumn('products', 'moderation_note', { type: sequelize.Sequelize.TEXT, allowNull: true });
+  }
 }
 
 async function initializeDatabase() {
@@ -29,14 +36,13 @@ async function initializeDatabase() {
     // Test database connection
     await testConnection();
 
-    // Ensure required columns exist for current models
+    // Create missing tables first, then add compatibility columns to existing tables.
+    await sequelize.sync({ force: false });
     await ensureSchema();
-
-    // Sync all models with the database
-    await sequelize.sync({ force: false }); // Set to true only for development/testing
-    console.log('Database synchronized successfully.');
+    console.log('Database schema initialized successfully.');
   } catch (error) {
     console.error('Error initializing database:', error);
+    throw error;
   }
 }
 

@@ -1,6 +1,7 @@
 // Messaging controllers (conversations, messages, read-status, notifications)
-const { Conversation, Message, User } = require('../models');
+const { Conversation, Message, User, Notification } = require('../models');
 const { Op } = require('sequelize');
+const { createNotification } = require('../utils/notifications');
 
 // Helper to normalize pair ordering to avoid duplicate conversations
 function normalizePair(a, b) {
@@ -131,6 +132,9 @@ async function getConversationMessages(req, res) {
         await msg.update({ isRead: true });
       }
     }
+    await Notification.update({ isRead: true, readAt: new Date() }, {
+      where: { userId: currentUserId, type: 'message', resourceType: 'conversation', resourceId: Number(conversationId), isRead: false }
+    });
 
     return res.status(200).json({
       success: true,
@@ -185,20 +189,14 @@ async function sendMessage(req, res) {
     // Update conversation lastMessageAt
     await convo.update({ lastMessageAt: new Date() });
 
-    // Create a notification entry if the model exists (soft dependency)
-    try {
-      const { Notification } = require('../models');
-      if (Notification) {
-        await Notification.create({
-          userId: recipientId,
-          type: 'message',
-          payload: { conversationId, messageId: msg.id, fromUserId: senderId },
-          isRead: false
-        });
-      }
-    } catch (_) {
-      // Notification model may not be present yet; skip silently
-    }
+    await createNotification({
+      userId: recipientId,
+      type: 'message',
+      title: 'New message',
+      body: content.trim().slice(0, 450),
+      resourceType: 'conversation',
+      resourceId: Number(conversationId)
+    });
 
     return res.status(201).json({ success: true, message: msg });
   } catch (err) {
@@ -234,6 +232,9 @@ async function markConversationRead(req, res) {
         }
       }
     );
+    await Notification.update({ isRead: true, readAt: new Date() }, {
+      where: { userId: currentUserId, type: 'message', resourceType: 'conversation', resourceId: Number(conversationId), isRead: false }
+    });
 
     return res.status(200).json({ success: true, updated: updatedCount });
   } catch (err) {
@@ -243,7 +244,6 @@ async function markConversationRead(req, res) {
 }
 
 module.exports = {
-  listMyNotifications,
   createOrGetConversation,
   listMyConversations,
   getConversationMessages,

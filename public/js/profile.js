@@ -1,3 +1,7 @@
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character]));
+}
+
 // Profile management functionality
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -72,35 +76,35 @@ function displayProfileData(user) {
         <div class="review-grid">
             <div class="review-item">
                 <span class="review-label">Name:</span>
-                <span class="review-value">${user.firstName} ${user.lastName}</span>
+                <span class="review-value">${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Email:</span>
-                <span class="review-value">${user.email}</span>
+                <span class="review-value">${escapeHtml(user.email)}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Role:</span>
-                <span class="review-value">${user.role}</span>
+                <span class="review-value">${escapeHtml(user.role)}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Phone:</span>
-                <span class="review-value">${user.phoneNumber || 'Not provided'}</span>
+                <span class="review-value">${escapeHtml(user.phoneNumber || 'Not provided')}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Address:</span>
-                <span class="review-value">${user.address || 'Not provided'}</span>
+                <span class="review-value">${escapeHtml(user.address || 'Not provided')}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Business Name:</span>
-                <span class="review-value">${user.businessName || 'Not provided'}</span>
+                <span class="review-value">${escapeHtml(user.businessName || 'Not provided')}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Business Description:</span>
-                <span class="review-value">${user.businessDescription || 'Not provided'}</span>
+                <span class="review-value">${escapeHtml(user.businessDescription || 'Not provided')}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Denomination:</span>
-                <span class="review-value">${user.denominationName || 'Not selected'}</span>
+                <span class="review-value">${escapeHtml(user.denominationName || 'Not selected')}</span>
             </div>
             <div class="review-item">
                 <span class="review-label">Trust Score:</span>
@@ -370,7 +374,7 @@ function loadExistingVerificationRequest() {
                         <h4>Verification Rejected</h4>
                         <p>Your verification request was not approved. Please submit new documentation.</p>
                         <small>Rejected: ${new Date(latestVerification.verifiedAt).toLocaleDateString()}</small>
-                        ${latestVerification.notes ? `<p><strong>Reason:</strong> ${latestVerification.notes}</p>` : ''}
+                        ${latestVerification.notes ? `<p><strong>Reason:</strong> ${escapeHtml(latestVerification.notes)}</p>` : ''}
                     </div>
                 `;
                 document.getElementById('verification-form-container').classList.remove('is-hidden');
