@@ -90,7 +90,7 @@ async function listProducts(req, res) {
     ];
 
     if (req.user && all !== 'true' && req.user.denominationId) {
-      include[0].where = { denominationId: req.user.denominationId };
+      include[0].where = { ...include[0].where, denominationId: req.user.denominationId };
     }
 
     const { count, rows: products } = await Product.findAndCountAll({
