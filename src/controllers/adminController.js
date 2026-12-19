@@ -1,6 +1,7 @@
 // Admin controllers
 
 const { User, Denomination, Product, Verification, Event } = require('../models');
+const { createNotification } = require('../utils/notifications');
 
 /**
  * Get all users for admin management
@@ -299,6 +300,8 @@ async function getAdminOverview(req, res) {
 }
 
 module.exports = {
+  getPendingProducts,
+  moderateProduct,
   getAdminOverview,
   getUsers,
   updateUserRole,
