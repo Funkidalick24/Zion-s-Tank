@@ -1,6 +1,7 @@
 // Verification controllers
 const { Verification, User } = require('../models');
 const { Op } = require('sequelize');
+const { createNotification } = require('../utils/notifications');
 
 /**
  * Submit or update a verification request for the current user
@@ -49,6 +50,7 @@ async function submitVerification(req, res) {
       created = true;
     }
 
+    if (created) await createNotification({ userId, type: 'verification', title: 'Verification submitted', body: 'Your verification request has been received and is awaiting review.', resourceType: 'verification', resourceId: record.id });
     return res.status(200).json({
       success: true,
       message: created ? 'Verification submitted' : 'Verification updated',
@@ -136,8 +138,9 @@ async function approveVerification(req, res) {
       verifiedBy: adminId
     });
 
-    // Mark user as verified
+    // Mark user as verified and notify them.
     await User.update({ isVerified: true }, { where: { id: item.userId } });
+    await createNotification({ userId: item.userId, type: 'verification', title: 'Verification approved', body: 'Your identity verification has been approved.', resourceType: 'verification', resourceId: item.id });
 
     return res.status(200).json({ success: true, message: 'Verification approved', verification: item });
   } catch (err) {
@@ -170,7 +173,8 @@ async function rejectVerification(req, res) {
       notes: notes || item.notes
     });
 
-    // Do NOT set user isVerified=false here automatically; rejection just means not verified
+    // Do NOT set user isVerified=false here automatically; rejection just means not verified.
+    await createNotification({ userId: item.userId, type: 'verification', title: 'Verification needs attention', body: item.notes ? String(item.notes).slice(0, 450) : 'Your verification was not approved. Please review the administrator notes and resubmit.', resourceType: 'verification', resourceId: item.id });
     return res.status(200).json({ success: true, message: 'Verification rejected', verification: item });
   } catch (err) {
     console.error('rejectVerification error:', err);
