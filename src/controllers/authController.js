@@ -1,6 +1,6 @@
 // Authentication controllers
 const { User, Denomination } = require('../models');
-const { hashPassword, comparePassword, generateToken, invalidateSession, invalidateUserSessions } = require('../utils/auth');
+const { hashPassword, comparePassword, generateToken } = require('../utils/auth');
 
 /**
  * Register a new user
@@ -170,32 +170,13 @@ async function login(req, res) {
  * @param {object} req - Express request object
  * @param {object} res - Express response object
  */
-function logout(req, res) {
+async function logout(req, res) {
   try {
-    // Get the JWT token to extract session info
-    const authHeader = req.header('Authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7);
-      try {
-        const decoded = require('../utils/auth').verifyToken(token);
-        if (decoded.sessionId) {
-          invalidateSession(decoded.sessionId);
-        }
-      } catch (error) {
-        // Token might be invalid, but that's okay for logout
-      }
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Logout successful'
-    });
+    await User.increment('tokenVersion', { by: 1, where: { id: req.user.id } });
+    return res.status(200).json({ success: true, message: 'Logout successful. Please sign in again on your next visit.' });
   } catch (error) {
     console.error('Logout error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during logout'
-    });
+    return res.status(500).json({ success: false, message: 'Unable to log out.' });
   }
 }
 
@@ -204,24 +185,13 @@ function logout(req, res) {
  * @param {object} req - Express request object
  * @param {object} res - Express response object
  */
-function logoutAll(req, res) {
+async function logoutAll(req, res) {
   try {
-    // User is attached by auth middleware
-    const userId = req.user.id;
-
-    // Invalidate all sessions for this user
-    invalidateUserSessions(userId);
-
-    res.status(200).json({
-      success: true,
-      message: 'Logged out from all devices successfully'
-    });
+    await User.increment('tokenVersion', { by: 1, where: { id: req.user.id } });
+    return res.status(200).json({ success: true, message: 'All sessions have been revoked. Please sign in again.' });
   } catch (error) {
     console.error('Logout all error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during logout from all devices'
-    });
+    return res.status(500).json({ success: false, message: 'Unable to revoke sessions.' });
   }
 }
 
@@ -359,7 +329,8 @@ async function changePassword(req, res) {
 
     // Update password
     await User.update({
-      passwordHash: hashedNewPassword
+      passwordHash: hashedNewPassword,
+      tokenVersion: require('sequelize').literal('token_version + 1')
     }, { where: { id: userId } });
 
     res.status(200).json({
