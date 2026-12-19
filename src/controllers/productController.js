@@ -26,8 +26,6 @@ async function listProducts(req, res) {
       categoryId,
       minPrice,
       maxPrice,
-      active,
-      approved,
       sort,
       page = '1',
       limit = '20',
