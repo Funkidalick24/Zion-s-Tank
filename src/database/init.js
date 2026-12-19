@@ -14,6 +14,10 @@ async function ensureSchema() {
     });
   }
 
+  if (!usersTable.token_version) {
+    await queryInterface.addColumn('users', 'token_version', { type: sequelize.Sequelize.INTEGER, allowNull: false, defaultValue: 0 });
+  }
+
   const productsTable = await queryInterface.describeTable('products');
   if (!productsTable.is_approved) {
     await queryInterface.addColumn('products', 'is_approved', {
@@ -21,6 +25,9 @@ async function ensureSchema() {
       allowNull: false,
       defaultValue: false
     });
+  }
+  if (!productsTable.moderation_note) {
+    await queryInterface.addColumn('products', 'moderation_note', { type: sequelize.Sequelize.TEXT, allowNull: true });
   }
 }
 
@@ -37,6 +44,7 @@ async function initializeDatabase() {
     console.log('Database synchronized successfully.');
   } catch (error) {
     console.error('Error initializing database:', error);
+    throw error;
   }
 }
 
