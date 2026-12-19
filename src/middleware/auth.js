@@ -53,6 +53,9 @@ async function authenticate(req, res, next) {
         message: 'User not found'
       });
     }
+    if (Number(decoded.tokenVersion || 0) !== Number(user.tokenVersion || 0)) {
+      return res.status(401).json({ success: false, message: 'Session has been revoked. Please sign in again.' });
+    }
     if (!user.isActive) {
       return res.status(403).json({ success: false, message: 'This account has been deactivated.' });
     }
