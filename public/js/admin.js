@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadDenominations();
     loadAdminOverview();
     loadPendingProducts();
+    loadPendingVerifications();
 
     // Setup form handlers
     setupFormHandlers();
@@ -605,5 +606,59 @@ async function loadPendingProducts() {
             target.appendChild(item);
         });
         if (!(result.products || []).length) target.textContent = 'There are no listings awaiting review.';
+    } catch (error) { target.textContent = error.message; }
+}
+
+async function loadPendingVerifications() {
+    const target = document.getElementById('admin-pending-verifications');
+    if (!target) return;
+    try {
+        const response = await fetch('/api/verification/all', { headers: { Authorization: `Bearer ${authToken}` } });
+        if (!response.ok) throw new Error('Unable to load verification requests.');
+        const result = await response.json();
+        const pending = (result.verifications || []).filter(item => item.status === 'pending');
+        target.textContent = '';
+        pending.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'review-item';
+            const title = document.createElement('h4');
+            title.textContent = (item.user?.firstName || 'Member') + ' ' + (item.user?.lastName || '');
+            const type = document.createElement('p');
+            type.textContent = 'Document type: ' + item.documentType;
+            const documentLink = document.createElement('a');
+            documentLink.href = item.documentUrl;
+            documentLink.target = '_blank';
+            documentLink.rel = 'noopener noreferrer';
+            documentLink.textContent = 'Open submitted document';
+            const notes = document.createElement('textarea');
+            notes.className = 'filter-control';
+            notes.maxLength = 1000;
+            notes.placeholder = 'Reason or instructions if rejecting';
+            const approve = document.createElement('button');
+            approve.type = 'button';
+            approve.className = 'cta-button';
+            approve.textContent = 'Approve verification';
+            const reject = document.createElement('button');
+            reject.type = 'button';
+            reject.className = 'btn-secondary';
+            reject.textContent = 'Reject with notes';
+            approve.addEventListener('click', () => decide('approve'));
+            reject.addEventListener('click', () => decide('reject'));
+            async function decide(action) {
+                if (action === 'reject' && !notes.value.trim()) { notes.focus(); notes.setCustomValidity('Provide a reason for rejection.'); notes.reportValidity(); return; }
+                const result = await fetch('/api/verification/' + item.id + '/' + action, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notes: notes.value.trim() })
+                });
+                const data = await result.json();
+                if (!result.ok) { target.textContent = data.message || 'Unable to save verification decision.'; return; }
+                await loadPendingVerifications();
+                loadAdminOverview();
+            }
+            card.append(title, type, documentLink, notes, approve, document.createTextNode(' '), reject);
+            target.appendChild(card);
+        });
+        if (!pending.length) target.textContent = 'There are no verification requests awaiting review.';
     } catch (error) { target.textContent = error.message; }
 }
