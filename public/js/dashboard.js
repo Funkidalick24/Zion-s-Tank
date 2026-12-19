@@ -4,14 +4,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   const metrics = document.getElementById('dashboard-metrics');
   if (!token) return;
   try {
-    const [profileResponse, conversationsResponse] = await Promise.all([
+    const [profileResponse, conversationsResponse, notificationsResponse] = await Promise.all([
       fetch('/api/auth/profile', { headers: { Authorization: 'Bearer ' + token } }),
-      fetch('/api/conversations', { headers: { Authorization: 'Bearer ' + token } })
+      fetch('/api/conversations', { headers: { Authorization: 'Bearer ' + token } }),
+      fetch('/api/notifications', { headers: { Authorization: 'Bearer ' + token } })
     ]);
     if (!profileResponse.ok) throw new Error('Please sign in again to view your dashboard.');
     const profile = await profileResponse.json();
     const user = profile.user || {};
     const conversations = conversationsResponse.ok ? await conversationsResponse.json() : { conversations: [] };
+    const notifications = notificationsResponse.ok ? await notificationsResponse.json() : { notifications: [] };
+    const notificationTarget = document.getElementById('dashboard-notifications');
+    notificationTarget.textContent = '';
+    (notifications.notifications || []).forEach(item => {
+      const entry = document.createElement('p');
+      entry.textContent = (item.sender?.businessName || ((item.sender?.firstName || 'A member') + ' ' + (item.sender?.lastName || ''))) + ': ' + item.preview;
+      notificationTarget.appendChild(entry);
+    });
+    if (!(notifications.notifications || []).length) notificationTarget.textContent = 'You are all caught up.';
     status.textContent = 'Welcome back, ' + (user.firstName || 'member') + '. Your account is ' + (user.isVerified ? 'verified.' : 'not yet verified.');
     const unread = (conversations.conversations || []).reduce((sum, item) => sum + Number(item.unreadCount || 0), 0);
     metrics.textContent = '';
