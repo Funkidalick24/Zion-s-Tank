@@ -9,7 +9,6 @@ const { validateRegistrationInput } = require('../utils/securityValidation');
  * @param {object} res - Express response object
  */
 async function register(req, res) {
-  console.log('Registration attempt started');
   try {
     const {
       email,
@@ -58,7 +57,7 @@ async function register(req, res) {
       firstName,
       lastName,
       denominationId: denominationId || null,
-      role: role || 'buyer'
+      role: requestedRole
     });
 
     // Generate enhanced JWT token with session metadata
