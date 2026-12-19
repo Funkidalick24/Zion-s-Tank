@@ -66,7 +66,7 @@ app.get('/', optionalAuthenticate, async (req, res) => {
         raw: true
       }),
       Product.findAll({
-        where: { isActive: true },
+        where: { isActive: true, isApproved: true },
         limit: 6,
         order: [['createdAt', 'DESC']],
         attributes: ['id', 'name', 'description', 'price', 'imageUrls'],
