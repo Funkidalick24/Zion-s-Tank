@@ -39,7 +39,7 @@ async function listProducts(req, res) {
     const offset = (pageNum - 1) * perPage;
 
     // Build where clause
-    const where = {};
+    // Public marketplace responses must never expose drafts, inactive listings, or listings from disabled accounts.\n    const where = { isActive: true, isApproved: true };
 
     // Filter by category
     if (categoryId) {
@@ -160,11 +160,14 @@ async function listProducts(req, res) {
 async function getProductById(req, res) {
   try {
     const id = req.params.id;
-    const product = await Product.findByPk(id, {
+    const product = await Product.findOne({
+      where: { id, isActive: true, isApproved: true },
       include: [
         {
           model: User,
           as: 'seller',
+          where: { isActive: true },
+          required: true,
           include: [
             {
               model: Denomination,
@@ -237,7 +240,7 @@ async function renderMarketplace(req, res, next) {
     const perPage = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const offset = (pageNum - 1) * perPage;
 
-    const where = { isActive: true };
+    // Only approved listings from active sellers are visible to marketplace visitors.\n    const where = { isActive: true, isApproved: true };
 
     if (q) {
       where[Op.or] = [
