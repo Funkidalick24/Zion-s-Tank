@@ -38,10 +38,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if (hamburgerMenu && navMenu && overlay) {
         hamburgerMenu.addEventListener('click', (e) => {
             e.stopPropagation();
-            hamburgerMenu.classList.toggle('active');
-            navMenu.classList.toggle('active');
-            overlay.classList.toggle('active');
-            document.body.classList.toggle('menu-open');
+            const isOpen = hamburgerMenu.classList.toggle('active');
+            navMenu.classList.toggle('active', isOpen);
+            overlay.classList.toggle('active', isOpen);
+            document.body.classList.toggle('menu-open', isOpen);
+            hamburgerMenu.setAttribute('aria-expanded', String(isOpen));
         });
 
         overlay.addEventListener('click', () => {
@@ -49,6 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
             navMenu.classList.remove('active');
             overlay.classList.remove('active');
             document.body.classList.remove('menu-open');
+            hamburgerMenu.setAttribute('aria-expanded', 'false');
         });
 
         const closeBtn = document.querySelector('.close-btn');
@@ -58,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 navMenu.classList.remove('active');
                 overlay.classList.remove('active');
                 document.body.classList.remove('menu-open');
+                hamburgerMenu.setAttribute('aria-expanded', 'false');
             });
         }
     }

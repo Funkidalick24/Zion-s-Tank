@@ -42,6 +42,15 @@ async function updateUserRole(req, res) {
     const { userId } = req.params;
     const { role } = req.body;
 
+    // Validate the target and prevent administrators from changing their own access level.
+    const targetId = Number(userId);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+    if (targetId === Number(req.user.id)) {
+      return res.status(400).json({ success: false, message: 'You cannot change your own role.' });
+    }
+
     // Validate role
     const validRoles = ['buyer', 'seller', 'both', 'admin'];
     if (!validRoles.includes(role)) {
@@ -51,8 +60,11 @@ async function updateUserRole(req, res) {
       });
     }
 
-    // Update user role
-    await User.update({ role }, { where: { id: userId } });
+    // Update user role and report missing targets clearly.
+    const [updated] = await User.update({ role }, { where: { id: targetId } });
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
 
     res.status(200).json({
       success: true,
@@ -76,8 +88,15 @@ async function updateUserVerification(req, res) {
   try {
     const { userId } = req.params;
     const { isVerified } = req.body;
-
-    await User.update({ isVerified }, { where: { id: userId } });
+    const targetId = Number(userId);
+    if (!Number.isInteger(targetId) || targetId <= 0 || typeof isVerified !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'A valid user ID and boolean verification status are required.' });
+    }
+    if (targetId === Number(req.user.id)) {
+      return res.status(400).json({ success: false, message: 'You cannot change your own verification status.' });
+    }
+    const [updated] = await User.update({ isVerified }, { where: { id: targetId } });
+    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
     res.status(200).json({
       success: true,
@@ -101,8 +120,15 @@ async function updateUserStatus(req, res) {
   try {
     const { userId } = req.params;
     const { isActive } = req.body;
-
-    await User.update({ isActive }, { where: { id: userId } });
+    const targetId = Number(userId);
+    if (!Number.isInteger(targetId) || targetId <= 0 || typeof isActive !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'A valid user ID and boolean active status are required.' });
+    }
+    if (targetId === Number(req.user.id)) {
+      return res.status(400).json({ success: false, message: 'You cannot deactivate your own account.' });
+    }
+    const [updated] = await User.update({ isActive }, { where: { id: targetId } });
+    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
     res.status(200).json({
       success: true,

@@ -26,8 +26,6 @@ async function listProducts(req, res) {
       categoryId,
       minPrice,
       maxPrice,
-      active,
-      approved,
       sort,
       page = '1',
       limit = '20',
@@ -39,7 +37,7 @@ async function listProducts(req, res) {
     const offset = (pageNum - 1) * perPage;
 
     // Build where clause
-    const where = {};
+    // Public marketplace responses must never expose drafts, inactive listings, or listings from disabled accounts.\n    const where = { isActive: true, isApproved: true };
 
     // Filter by category
     if (categoryId) {
@@ -53,15 +51,8 @@ async function listProducts(req, res) {
       if (maxPrice) where.price[Op.lte] = Number(maxPrice);
     }
 
-    // Filter by active
-    if (active === 'true' || active === 'false') {
-      where.isActive = active === 'true';
-    }
-
-    // Filter by approved
-    if (approved === 'true' || approved === 'false') {
-      where.isApproved = approved === 'true';
-    }
+    // Public endpoints intentionally ignore client-supplied active/approved flags.
+    // Visibility is controlled by moderation and seller account status, never by query parameters.
 
     // Filter by q (search)
     if (q) {
@@ -90,7 +81,7 @@ async function listProducts(req, res) {
     ];
 
     if (req.user && all !== 'true' && req.user.denominationId) {
-      include[0].where = { denominationId: req.user.denominationId };
+      include[0].where = { ...include[0].where, denominationId: req.user.denominationId };
     }
 
     const { count, rows: products } = await Product.findAndCountAll({
@@ -160,11 +151,14 @@ async function listProducts(req, res) {
 async function getProductById(req, res) {
   try {
     const id = req.params.id;
-    const product = await Product.findByPk(id, {
+    const product = await Product.findOne({
+      where: { id, isActive: true, isApproved: true },
       include: [
         {
           model: User,
           as: 'seller',
+          where: { isActive: true },
+          required: true,
           include: [
             {
               model: Denomination,
@@ -237,7 +231,7 @@ async function renderMarketplace(req, res, next) {
     const perPage = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const offset = (pageNum - 1) * perPage;
 
-    const where = { isActive: true };
+    // Only approved listings from active sellers are visible to marketplace visitors.\n    const where = { isActive: true, isApproved: true };
 
     if (q) {
       where[Op.or] = [
@@ -247,17 +241,9 @@ async function renderMarketplace(req, res, next) {
     }
 
     if (category) {
-      // Map frontend categories to database
-      const categoryMapping = {
-        'technology': 1, // Assuming IDs, but better to query by name
-        'equipment': 2,
-        'professional': 3,
-        'office': 4,
-        'retail': 5,
-        'other': 6
-      };
-      if (categoryMapping[category]) {
-        where.categoryId = categoryMapping[category];
+      const categoryId = Number(category);
+      if (Number.isInteger(categoryId) && categoryId > 0) {
+        where.categoryId = categoryId;
       }
     }
 
