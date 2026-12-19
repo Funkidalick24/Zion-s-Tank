@@ -84,7 +84,12 @@ async function listMyConversations(req, res) {
       ]
     });
 
-    return res.status(200).json({ success: true, conversations });
+    const enriched = await Promise.all(conversations.map(async conversation => {
+      const unreadCount = await Message.count({ where: { conversationId: conversation.id, recipientId: currentUserId, isRead: false } });
+      return { ...conversation.toJSON(), unreadCount };
+    }));
+    const unreadTotal = enriched.reduce((sum, conversation) => sum + conversation.unreadCount, 0);
+    return res.status(200).json({ success: true, conversations: enriched, unreadTotal });
   } catch (err) {
     console.error('listMyConversations error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
@@ -153,8 +158,8 @@ async function sendMessage(req, res) {
     const conversationId = req.params.conversationId;
     const { content } = req.body || {};
 
-    if (!content || !content.trim()) {
-      return res.status(400).json({ success: false, message: 'content is required' });
+    if (typeof content !== 'string' || !content.trim() || content.trim().length > 5000) {
+      return res.status(400).json({ success: false, message: 'Message content is required and must be 5,000 characters or fewer.' });
     }
 
     const convo = await Conversation.findByPk(conversationId);
@@ -173,7 +178,7 @@ async function sendMessage(req, res) {
       recipientId,
       conversationId,
       subject: null,
-      content,
+      content: content.trim(),
       isRead: false
     });
 
