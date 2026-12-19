@@ -1,4 +1,4 @@
-const { validateRegistrationInput, isAllowedProductImageUrl } = require('../src/utils/securityValidation');
+const { validateRegistrationInput, isAllowedProductImageUrl, isAllowedExternalUrl } = require('../src/utils/securityValidation');
 
 describe('registration validation', () => {
   const valid = { email: 'member@example.com', password: 'long-enough-password', firstName: 'Test', lastName: 'Member' };
@@ -18,4 +18,8 @@ describe('product image URL validation', () => {
   test('rejects traversal paths', () => expect(isAllowedProductImageUrl('/uploads/products/../secret')).toBe(false));
   test('rejects javascript URLs', () => expect(isAllowedProductImageUrl('javascript:alert(1)')).toBe(false));
   test('accepts HTTPS images', () => expect(isAllowedProductImageUrl('https://example.com/image.jpg')).toBe(true));
+});
+describe('external URL validation', () => {
+  test('accepts HTTPS event links', () => expect(isAllowedExternalUrl('https://meet.example.com/event')).toBe(true));
+  test('rejects script URLs', () => expect(isAllowedExternalUrl('javascript:alert(1)')).toBe(false));
 });
