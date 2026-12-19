@@ -14,4 +14,9 @@ function isAllowedProductImageUrl(value) {
   try { return ['https:', 'http:'].includes(new URL(value).protocol); } catch (_) { return false; }
 }
 
-module.exports = { validateRegistrationInput, isAllowedProductImageUrl };
+function isAllowedExternalUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try { return ['https:', 'http:'].includes(new URL(value).protocol); } catch (_) { return false; }
+}
+
+module.exports = { validateRegistrationInput, isAllowedProductImageUrl, isAllowedExternalUrl };
