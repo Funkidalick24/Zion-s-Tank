@@ -1,6 +1,9 @@
 // Product listing and search with same-denomination default
 const { Product, Category, User, Denomination } = require('../models');
 const { Op } = require('sequelize');
+const fs = require('fs').promises;
+const path = require('path');
+const crypto = require('crypto');
 
 // Build sorting
 function buildSort(sort) {
@@ -390,7 +393,7 @@ async function updateMyProduct(req, res) {
     if (updates.inventoryCount !== undefined) updates.inventoryCount = Number(updates.inventoryCount);
     if (updates.categoryId === '') updates.categoryId = null;
     // Any material edit returns the listing to moderation; sellers cannot approve their own products.
-    if (Object.keys(updates).some(key => key !== 'isActive')) updates.isApproved = false;
+    if (Object.keys(updates).some(key => key !== 'isActive')) { updates.isApproved = false; updates.moderationNote = null; }
     await product.update(updates);
     return res.json({ success: true, message: 'Listing updated. Changes may require approval.', product });
   } catch (err) {
@@ -414,6 +417,7 @@ async function deleteMyProduct(req, res) {
 }
 
 module.exports = {
+  uploadProductImage,
   listProducts,
   getProductById,
   renderMarketplace,
