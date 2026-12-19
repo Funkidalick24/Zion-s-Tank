@@ -32,3 +32,23 @@ This project uses NeonDB (serverless PostgreSQL) for the database.
    DATABASE_URL=postgresql://username:password@hostname/database?sslmode=require
    ```
 4. Run migrations: `npm run migrate`
+
+## Security and database operations
+
+- Configure a strong, unique `JWT_SECRET` in every deployment environment. Production startup fails if it is missing.
+- Set `DATABASE_URL` to the PostgreSQL connection string. TLS certificate verification is enabled by default; only set `DB_SSL_REJECT_UNAUTHORIZED=false` for a deliberately managed nonstandard certificate environment.
+- Set `CORS_ORIGINS` to a comma-separated list of exact trusted frontend origins when the API is called cross-origin. Same-origin requests are allowed by default.
+- Run `npm run migrate` before deploying schema changes. The migration runner records applied migrations in `SequelizeMeta` and baselines existing schemas created by the former `sequelize.sync()` startup flow.
+- Product images accept PNG, JPEG and WebP, up to 5 MB each. By default they are written to `public/uploads/products`; configure `PRODUCT_UPLOAD_DIR` to a persistent volume on hosts with ephemeral filesystems. For serverless hosting, replace local disk storage with a durable object-storage provider before production use.
+- Never commit `.env`, database files, runtime logs, dependency directories or uploaded images. The old tracked SQLite file has been removed from the current source tree; its prior Git history has not yet been rewritten.
+
+## Tests
+
+Run the automated checks with:
+
+```bash
+npm ci
+npm test -- --runInBand
+```
+
+The GitHub Actions workflow runs this test command on pushes to the main and feature branches and on pull requests to main.
