@@ -431,7 +431,7 @@ async function uploadProductImage(req, res) {
     };
     if (!signatures[match[1]]) return res.status(400).json({ success: false, message: 'The uploaded file does not match its declared image type.' });
     const extension = match[1] === 'jpeg' ? 'jpg' : match[1];
-    const directory = path.join(__dirname, '..', '..', 'public', 'uploads', 'products');
+    const directory = process.env.PRODUCT_UPLOAD_DIR || path.join(__dirname, '..', '..', 'public', 'uploads', 'products');
     await fs.mkdir(directory, { recursive: true });
     const filename = crypto.randomUUID() + '.' + extension;
     await fs.writeFile(path.join(directory, filename), buffer, { flag: 'wx', mode: 0o644 });
