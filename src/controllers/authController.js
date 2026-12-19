@@ -1,6 +1,7 @@
 // Authentication controllers
 const { User, Denomination } = require('../models');
-const { hashPassword, comparePassword, generateToken, invalidateSession, invalidateUserSessions } = require('../utils/auth');
+const { hashPassword, comparePassword, generateToken } = require('../utils/auth');
+const { validateRegistrationInput } = require('../utils/securityValidation');
 
 /**
  * Register a new user
@@ -8,22 +9,22 @@ const { hashPassword, comparePassword, generateToken, invalidateSession, invalid
  * @param {object} res - Express response object
  */
 async function register(req, res) {
-  console.log('Registration attempt started');
   try {
     const {
       email,
       password,
       firstName,
       lastName,
-      denominationId,
-      role
+      denominationId
     } = req.body;
-    console.log('Extracted body:', { email, firstName, lastName, denominationId, role });
+    const validation = validateRegistrationInput({ email, password, firstName, lastName, role: req.body.role });
+    if (!validation.valid) return res.status(400).json({ success: false, message: validation.message });
+    const requestedRole = validation.role;
 
     // Check if user already exists
-    console.log('Checking if user exists with email:', email);
+    
     const existingUser = await User.findOne({ where: { email } });
-    console.log('Existing user check result:', existingUser ? 'User exists' : 'User does not exist');
+    
 
     if (existingUser) {
       return res.status(400).json({
@@ -34,9 +35,9 @@ async function register(req, res) {
 
     // Validate denomination if provided
     if (denominationId) {
-      console.log('Validating denomination ID:', denominationId);
+      
       const denomination = await Denomination.findByPk(denominationId);
-      console.log('Denomination validation result:', denomination ? 'Valid' : 'Invalid');
+      
 
       if (!denomination) {
         return res.status(400).json({
@@ -47,27 +48,17 @@ async function register(req, res) {
     }
 
     // Hash password
-    console.log('Hashing password');
     const hashedPassword = await hashPassword(password);
-    console.log('Password hashed successfully');
 
     // Create user
-    console.log('Creating user with data:', {
-      email,
-      firstName,
-      lastName,
-      denominationId: denominationId || null,
-      role: role || 'buyer'
-    });
     const user = await User.create({
       email,
       passwordHash: hashedPassword,
       firstName,
       lastName,
       denominationId: denominationId || null,
-      role: role || 'buyer'
+      role: requestedRole
     });
-    console.log('User created successfully with ID:', user.id);
 
     // Generate enhanced JWT token with session metadata
     const sessionInfo = {
@@ -75,7 +66,6 @@ async function register(req, res) {
       ip: req.ip || req.connection.remoteAddress || 'unknown'
     };
     const token = generateToken(user, sessionInfo);
-    console.log('Token generated successfully');
 
     // Return user data without password hash
     const userData = {
@@ -89,7 +79,6 @@ async function register(req, res) {
       trustScore: user.trustScore
     };
 
-    console.log('Registration completed successfully');
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
@@ -98,7 +87,6 @@ async function register(req, res) {
     });
   } catch (error) {
     console.error('Registration error:', error);
-    console.error('Error stack:', error.stack);
     res.status(500).json({
       success: false,
       message: 'Server error during registration'
@@ -119,11 +107,9 @@ async function login(req, res) {
     const user = await User.findOne({ where: { email } });
 
     if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid credentials'
-      });
+      return res.status(400).json({ success: false, message: 'Invalid credentials' });
     }
+    if (!user.isActive) return res.status(403).json({ success: false, message: 'This account has been deactivated.' });
 
     // Check password
     const isMatch = await comparePassword(password, user.passwordHash);
@@ -177,32 +163,13 @@ async function login(req, res) {
  * @param {object} req - Express request object
  * @param {object} res - Express response object
  */
-function logout(req, res) {
+async function logout(req, res) {
   try {
-    // Get the JWT token to extract session info
-    const authHeader = req.header('Authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7);
-      try {
-        const decoded = require('../utils/auth').verifyToken(token);
-        if (decoded.sessionId) {
-          invalidateSession(decoded.sessionId);
-        }
-      } catch (error) {
-        // Token might be invalid, but that's okay for logout
-      }
-    }
-
-    res.status(200).json({
-      success: true,
-      message: 'Logout successful'
-    });
+    await User.increment('tokenVersion', { by: 1, where: { id: req.user.id } });
+    return res.status(200).json({ success: true, message: 'Logout successful. Please sign in again on your next visit.' });
   } catch (error) {
     console.error('Logout error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during logout'
-    });
+    return res.status(500).json({ success: false, message: 'Unable to log out.' });
   }
 }
 
@@ -211,24 +178,13 @@ function logout(req, res) {
  * @param {object} req - Express request object
  * @param {object} res - Express response object
  */
-function logoutAll(req, res) {
+async function logoutAll(req, res) {
   try {
-    // User is attached by auth middleware
-    const userId = req.user.id;
-
-    // Invalidate all sessions for this user
-    invalidateUserSessions(userId);
-
-    res.status(200).json({
-      success: true,
-      message: 'Logged out from all devices successfully'
-    });
+    await User.increment('tokenVersion', { by: 1, where: { id: req.user.id } });
+    return res.status(200).json({ success: true, message: 'All sessions have been revoked. Please sign in again.' });
   } catch (error) {
     console.error('Logout all error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during logout from all devices'
-    });
+    return res.status(500).json({ success: false, message: 'Unable to revoke sessions.' });
   }
 }
 
@@ -347,7 +303,10 @@ async function updateProfile(req, res) {
 async function changePassword(req, res) {
   try {
     const userId = req.user.id;
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 10 || newPassword.length > 128) {
+      return res.status(400).json({ success: false, message: 'Provide your current password and a new password between 10 and 128 characters.' });
+    }
 
     // Get user with password hash
     const user = await User.findByPk(userId);
@@ -366,7 +325,8 @@ async function changePassword(req, res) {
 
     // Update password
     await User.update({
-      passwordHash: hashedNewPassword
+      passwordHash: hashedNewPassword,
+      tokenVersion: require('sequelize').literal('token_version + 1')
     }, { where: { id: userId } });
 
     res.status(200).json({

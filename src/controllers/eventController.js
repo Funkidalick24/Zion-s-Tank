@@ -1,6 +1,8 @@
 // Event controller with CRUD operations and RSVP functionality
 const { Event, EventAttendee, User } = require('../models');
 const { Op } = require('sequelize');
+const { createNotification } = require('../utils/notifications');
+const { isAllowedExternalUrl } = require('../utils/securityValidation');
 
 // GET /events - List events with filtering and pagination
 async function listEvents(req, res) {
@@ -97,7 +99,7 @@ async function listEvents(req, res) {
 async function getEvent(req, res) {
   try {
     const id = req.params.id;
-    const event = await Event.findByPk(id, {
+    const event = await Event.findOne({ where: { id, isActive: true },
       include: [
         {
           model: User,
@@ -164,6 +166,8 @@ async function createEventController(req, res) {
       });
     }
 
+    if (virtualLink && !isAllowedExternalUrl(virtualLink)) return res.status(400).json({ success: false, message: 'Virtual event links must use HTTP or HTTPS.' });
+
     // Validate that either location or virtual link is provided
     if (!location && !virtualLink) {
       return res.status(400).json({
@@ -182,7 +186,7 @@ async function createEventController(req, res) {
       virtualLink,
       maxAttendees,
       eventType: eventType || 'networking',
-      createdBy: req.user ? req.user.id : 1, // Default to user ID 1 for testing
+      createdBy: req.user.id,
       isActive: true
     });
 
@@ -225,6 +229,8 @@ async function updateEventController(req, res) {
       isActive
     } = req.body;
 
+    if (virtualLink !== undefined && virtualLink && !isAllowedExternalUrl(virtualLink)) return res.status(400).json({ success: false, message: 'Virtual event links must use HTTP or HTTPS.' });
+
     await event.update({
       title,
       description,
@@ -237,6 +243,12 @@ async function updateEventController(req, res) {
       eventType,
       isActive
     });
+    const attendees = await EventAttendee.findAll({ where: { eventId: id, rsvpStatus: 'attending' }, attributes: ['userId'] });
+    await Promise.all(attendees.map(({ userId }) => createNotification({
+      userId, type: 'event', title: 'Event updated: ' + event.title,
+      body: 'An event you are attending has been updated. Check the event details for the latest information.',
+      resourceType: 'event', resourceId: event.id
+    })));
 
     res.status(200).json({
       success: true,
@@ -264,11 +276,17 @@ async function deleteEventController(req, res) {
       return res.status(403).json({ success: false, message: 'Only event creator can delete this event' });
     }
 
-    await event.destroy();
+    const attendees = await EventAttendee.findAll({ where: { eventId: id, rsvpStatus: 'attending' }, attributes: ['userId'] });
+    await event.update({ isActive: false });
+    await Promise.all(attendees.map(({ userId }) => createNotification({
+      userId, type: 'event', title: 'Event cancelled: ' + event.title,
+      body: 'An event you were attending has been cancelled by its organiser.',
+      resourceType: 'event', resourceId: event.id
+    })));
 
     res.status(200).json({
       success: true,
-      message: 'Event deleted successfully'
+      message: 'Event cancelled successfully'
     });
   } catch (err) {
     console.error('deleteEvent error:', err);
@@ -290,8 +308,8 @@ async function rsvpToEvent(req, res) {
     }
 
     const event = await Event.findByPk(eventId);
-    if (!event) {
-      return res.status(404).json({ success: false, message: 'Event not found' });
+    if (!event || !event.isActive) {
+      return res.status(404).json({ success: false, message: 'Event not found or no longer active.' });
     }
 
     // Check if event is full
@@ -318,6 +336,16 @@ async function rsvpToEvent(req, res) {
     });
 
     await event.update({ currentAttendees: attendingCount });
+    await createNotification({
+      userId: req.user.id, type: 'event', title: 'RSVP ' + rsvpStatus,
+      body: 'Your RSVP for "' + event.title + '" is now ' + rsvpStatus + '.',
+      resourceType: 'event', resourceId: event.id
+    });
+    if (event.createdBy !== req.user.id) await createNotification({
+      userId: event.createdBy, type: 'event', title: 'New event RSVP',
+      body: 'A member updated their RSVP for "' + event.title + '".',
+      resourceType: 'event', resourceId: event.id
+    });
 
     res.status(200).json({
       success: true,

@@ -57,6 +57,7 @@ const Product = sequelize.define('Product', {
     defaultValue: true,
     field: 'is_active'
   },
+  moderationNote: { type: DataTypes.TEXT, allowNull: true, field: 'moderation_note' },
   isApproved: {
     type: DataTypes.BOOLEAN,
     allowNull: false,

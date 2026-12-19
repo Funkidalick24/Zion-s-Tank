@@ -4,7 +4,6 @@ const router = express.Router();
 
 const { authenticate } = require('../middleware/auth');
 const {
-  listMyNotifications,
   createOrGetConversation,
   listMyConversations,
   getConversationMessages,
@@ -13,7 +12,6 @@ const {
 } = require('../controllers/messageController');
 
 // Protected routes
-router.get('/notifications', authenticate, listMyNotifications);
 router.post('/conversations', authenticate, createOrGetConversation);
 router.get('/conversations', authenticate, listMyConversations);
 router.get('/conversations/:conversationId/messages', authenticate, getConversationMessages);
