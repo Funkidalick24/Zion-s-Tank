@@ -2,7 +2,7 @@
 const { sequelize } = require('../src/database/connection');
 const fs = require('fs').promises;
 const path = require('path');
-const { QueryTypes } = require('sequelize');
+const { QueryTypes, Sequelize } = require('sequelize');
 
 async function runMigrations() {
   try {
@@ -11,7 +11,7 @@ async function runMigrations() {
     let tables = await queryInterface.showAllTables();
     if (!tables.includes('SequelizeMeta')) {
       await queryInterface.createTable('SequelizeMeta', {
-        name: { type: sequelize.Sequelize.STRING, allowNull: false, primaryKey: true }
+        name: { type: Sequelize.STRING, allowNull: false, primaryKey: true }
       });
     }
 
@@ -43,7 +43,7 @@ async function runMigrations() {
       const migration = require(path.join(directory, file));
       if (typeof migration.up !== 'function') continue;
       console.log('Running migration: ' + file);
-      await migration.up(queryInterface, sequelize.Sequelize);
+      await migration.up(queryInterface, Sequelize);
       await queryInterface.bulkInsert('SequelizeMeta', [{ name: file }]);
       console.log('Completed migration: ' + file);
     }
