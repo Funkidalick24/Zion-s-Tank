@@ -45,7 +45,8 @@ async function updateProfile(req, res) {
     });
 
     // Get updated user with denomination
-    const user = await User.findByPk(userId, {
+    const user = await User.findOne({
+      where: { id: userId, isActive: true },
       include: [
         {
           model: Denomination,
