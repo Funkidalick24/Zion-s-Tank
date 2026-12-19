@@ -450,12 +450,12 @@ function displayProducts(products, searchTerm = '', category = '', location = ''
             <div class="product-badge">${escapeHtml(product.condition || 'New')}</div>
             <h3>${escapeHtml(product.name || 'Product Name')}</h3>
             <p>${escapeHtml(product.description || 'Product description')}</p>
-            <p class="price">$${product.price || 'N/A'}</p>
+            <p class="price">${escapeHtml(product.price || 'N/A')}</p>
             <div class="product-card-actions">
-                <button class="cta-button" onclick="viewProduct(${product.id})">
+                <button class="cta-button" onclick="viewProduct(${Number(product.id)})">
                     <i class="fas fa-eye"></i> View Details
                 </button>
-                <button class="cta-button button-secondary" onclick="contactSeller(${product.id})">
+                <button class="cta-button button-secondary" onclick="contactSeller(${Number(product.id)})">
                     <i class="fas fa-envelope"></i> Contact Seller
                 </button>
             </div>
@@ -476,13 +476,13 @@ async function viewProduct(productId) {
         const modal = document.getElementById('product-modal');
         const content = document.getElementById('product-detail-content');
         content.innerHTML = `
-            <h2 class="card-title">${product.name}</h2>
-            <p class="card-copy">${product.description}</p>
+            <h2 class="card-title">${escapeHtml(product.name)}</h2>
+            <p class="card-copy">${escapeHtml(product.description || '')}</p>
             <p><strong>Price:</strong> $${product.price}</p>
             <p><strong>Category:</strong> ${escapeHtml(product.category ? product.category.name : 'N/A')}</p>
             <p><strong>Seller:</strong> ${escapeHtml(product.seller ? product.seller.firstName + ' ' + product.seller.lastName : 'N/A')}</p>
             <div class="modal-action-row">
-                <button class="cta-button" onclick="contactSeller(${product.id})"><i class='fas fa-envelope'></i> Contact Seller</button>
+                <button class="cta-button" onclick="contactSeller(${Number(product.id)})"><i class='fas fa-envelope'></i> Contact Seller</button>
             </div>
         `;
         modal.style.display = 'block';
@@ -1622,7 +1622,7 @@ function displayDirectory(users) {
                     ${escapeHtml(user.businessName ? user.businessName.charAt(0) : (user.firstName || 'M').charAt(0))}
                 </div>
                 <div class="business-info">
-                    <h4>${user.businessName || `${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}`}</h4>
+                    <h4>${escapeHtml(user.businessName || `${user.firstName || ''} ${user.lastName || ''}`)}</h4>
                     <span class="business-category">${getCategoryName(user.role)}</span>
                     ${user.denomination ? `<span class="denomination-badge">${escapeHtml(user.denomination.name)}</span>` : ''}
                 </div>
@@ -1651,10 +1651,10 @@ function displayDirectory(users) {
                 </div>` : ''}
             </div>
             <div class="business-actions">
-                <button class="cta-button" onclick="contactBusiness(${user.id})">
+                <button class="cta-button" onclick="contactBusiness(${Number(user.id)})">
                     <i class="fas fa-envelope"></i> Contact
                 </button>
-                ${user.profileImageUrl ? `<button class="cta-button button-secondary" onclick="viewProfile(${user.id})">
+                ${user.profileImageUrl ? `<button class="cta-button button-secondary" onclick="viewProfile(${Number(user.id)})">
                     <i class="fas fa-user"></i> View Profile
                 </button>` : ''}
             </div>
