@@ -40,7 +40,7 @@ This project uses NeonDB (serverless PostgreSQL) for the database.
 - Set `CORS_ORIGINS` to a comma-separated list of exact trusted frontend origins when the API is called cross-origin. Same-origin requests are allowed by default.
 - Run `npm run migrate` before deploying schema changes. The migration runner records applied migrations in `SequelizeMeta` and baselines existing schemas created by the former `sequelize.sync()` startup flow.
 - Product images accept PNG, JPEG and WebP, up to 5 MB each. By default they are written to `public/uploads/products`; configure `PRODUCT_UPLOAD_DIR` to a persistent volume on hosts with ephemeral filesystems. For serverless hosting, replace local disk storage with a durable object-storage provider before production use.
-- Never commit `.env`, database files, runtime logs, dependency directories or uploaded images. The old tracked SQLite file has been removed from the current source tree; its prior Git history has not yet been rewritten.
+- Never commit `.env`, database files, runtime logs, dependency directories or uploaded images. The legacy SQLite artifact currently in the base branch is being handled separately; do not use it as an application database.
 
 ## Tests
 
