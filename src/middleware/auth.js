@@ -53,6 +53,9 @@ async function authenticate(req, res, next) {
         message: 'User not found'
       });
     }
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'This account has been deactivated.' });
+    }
 
     // Attach user and session info to request object
     req.user = user;
@@ -156,7 +159,7 @@ async function optionalAuthenticate(req, res, next) {
       attributes: { exclude: ['passwordHash'] }
     });
 
-    if (user) {
+    if (user && user.isActive) {
       req.user = user;
       req.session = {
         sessionId: decoded.sessionId,
