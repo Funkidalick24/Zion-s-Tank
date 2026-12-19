@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const {
+  getAdminOverview,
   getUsers,
   updateUserRole,
   updateUserVerification,
@@ -28,7 +29,8 @@ const requireAdmin = (req, res, next) => {
 router.use(authenticate);
 router.use(requireAdmin);
 
-// User management routes
+// Admin overview and user management routes
+router.get('/overview', getAdminOverview);
 router.get('/users', getUsers);
 router.put('/users/:userId/role', updateUserRole);
 router.put('/users/:userId/verify', updateUserVerification);
