@@ -4,6 +4,7 @@ const { Op } = require('sequelize');
 const fs = require('fs').promises;
 const path = require('path');
 const crypto = require('crypto');
+const { isAllowedProductImageUrl } = require('../utils/securityValidation');
 
 // Build sorting
 function buildSort(sort) {
@@ -352,10 +353,7 @@ async function createProduct(req, res) {
         return res.status(400).json({ success: false, message: 'Select a valid category.' });
       }
     }
-    const safeImages = Array.isArray(imageUrls) ? imageUrls.slice(0, 5).filter(url => {
-      if (typeof url !== 'string' || url.length > 2048) return false;
-      try { return (url.startsWith('/uploads/products/') && !url.includes('..')) || ['https:', 'http:'].includes(new URL(url).protocol); } catch (_) { return false; }
-    }) : [];
+    const safeImages = Array.isArray(imageUrls) ? imageUrls.slice(0, 5).filter(isAllowedProductImageUrl) : [];
     const product = await Product.create({
       sellerId: req.user.id,
       name: name.trim(),
@@ -387,7 +385,7 @@ async function updateMyProduct(req, res) {
     if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0)) return res.status(400).json({ success: false, message: 'Invalid price.' });
     if (updates.inventoryCount !== undefined && (!Number.isInteger(Number(updates.inventoryCount)) || Number(updates.inventoryCount) < 0)) return res.status(400).json({ success: false, message: 'Invalid inventory count.' });
     if (updates.categoryId !== undefined && updates.categoryId !== null && updates.categoryId !== '' && !(await Category.findByPk(Number(updates.categoryId)))) return res.status(400).json({ success: false, message: 'Invalid category.' });
-    if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => { try { return !((typeof url === 'string' && url.startsWith('/uploads/products/') && !url.includes('..')) || ['https:', 'http:'].includes(new URL(url).protocol)); } catch (_) { return true; } }))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
+    if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => !isAllowedProductImageUrl(url)))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
     if (updates.name) updates.name = updates.name.trim();
     if (updates.price !== undefined) updates.price = Number(updates.price);
     if (updates.inventoryCount !== undefined) updates.inventoryCount = Number(updates.inventoryCount);
