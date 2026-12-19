@@ -9,11 +9,11 @@ let sequelize;
 if (process.env.DATABASE_URL) {
   sequelize = new Sequelize(process.env.DATABASE_URL, {
     dialect: 'postgres',
-    logging: console.log,
+    logging: process.env.NODE_ENV === 'production' ? false : console.log,
     dialectOptions: {
       ssl: {
         require: true,
-        rejectUnauthorized: false
+        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
       }
     },
     pool: {
@@ -33,7 +33,7 @@ if (process.env.DATABASE_URL) {
       port: dbConfig.port,
       dialect: dbConfig.dialect,
       storage: dbConfig.storage,
-      logging: dbConfig.logging,
+      logging: process.env.NODE_ENV === 'production' ? false : dbConfig.logging,
       pool: dbConfig.pool
     }
   );
