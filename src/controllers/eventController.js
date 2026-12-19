@@ -271,11 +271,17 @@ async function deleteEventController(req, res) {
       return res.status(403).json({ success: false, message: 'Only event creator can delete this event' });
     }
 
-    await event.destroy();
+    const attendees = await EventAttendee.findAll({ where: { eventId: id, rsvpStatus: 'attending' }, attributes: ['userId'] });
+    await event.update({ isActive: false });
+    await Promise.all(attendees.map(({ userId }) => createNotification({
+      userId, type: 'event', title: 'Event cancelled: ' + event.title,
+      body: 'An event you were attending has been cancelled by its organiser.',
+      resourceType: 'event', resourceId: event.id
+    })));
 
     res.status(200).json({
       success: true,
-      message: 'Event deleted successfully'
+      message: 'Event cancelled successfully'
     });
   } catch (err) {
     console.error('deleteEvent error:', err);
