@@ -1,6 +1,7 @@
 // Event controller with CRUD operations and RSVP functionality
 const { Event, EventAttendee, User } = require('../models');
 const { Op } = require('sequelize');
+const { createNotification } = require('../utils/notifications');
 
 // GET /events - List events with filtering and pagination
 async function listEvents(req, res) {
@@ -237,6 +238,12 @@ async function updateEventController(req, res) {
       eventType,
       isActive
     });
+    const attendees = await EventAttendee.findAll({ where: { eventId: id, rsvpStatus: 'attending' }, attributes: ['userId'] });
+    await Promise.all(attendees.map(({ userId }) => createNotification({
+      userId, type: 'event', title: 'Event updated: ' + event.title,
+      body: 'An event you are attending has been updated. Check the event details for the latest information.',
+      resourceType: 'event', resourceId: event.id
+    })));
 
     res.status(200).json({
       success: true,
@@ -318,6 +325,16 @@ async function rsvpToEvent(req, res) {
     });
 
     await event.update({ currentAttendees: attendingCount });
+    await createNotification({
+      userId: req.user.id, type: 'event', title: 'RSVP ' + rsvpStatus,
+      body: 'Your RSVP for "' + event.title + '" is now ' + rsvpStatus + '.',
+      resourceType: 'event', resourceId: event.id
+    });
+    if (event.createdBy !== req.user.id) await createNotification({
+      userId: event.createdBy, type: 'event', title: 'New event RSVP',
+      body: 'A member updated their RSVP for "' + event.title + '".',
+      resourceType: 'event', resourceId: event.id
+    });
 
     res.status(200).json({
       success: true,
