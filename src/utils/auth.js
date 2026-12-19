@@ -16,14 +16,6 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 
 // Session blacklist for invalidated sessions
 const invalidatedSessions = new Set();
-const BLACKLIST_CLEANUP_INTERVAL = 60 * 60 * 1000; // Clean up old entries every hour
-
-// Clean up invalidated sessions periodically
-setInterval(() => {
-  // In a production system, you might want to persist this blacklist
-  // For now, we'll just clear it periodically to prevent memory leaks
-  invalidatedSessions.clear();
-}, BLACKLIST_CLEANUP_INTERVAL);
 
 /**
  * Hash a password
