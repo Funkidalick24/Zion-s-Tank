@@ -136,6 +136,9 @@ app.get('/admin', optionalAuthenticate, (req, res) => res.render('admin', { titl
 app.get('/offline', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'offline.html')));
 
 // Serve static files from public directory
+if (process.env.PRODUCT_UPLOAD_DIR) {
+  app.use('/uploads/products', express.static(path.resolve(process.env.PRODUCT_UPLOAD_DIR), { dotfiles: 'deny', index: false, maxAge: '1d' }));
+}
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Initialize database
