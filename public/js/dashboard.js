@@ -75,6 +75,15 @@ async function loadSellerProducts(token) {
         wrapper.appendChild(input);
         form.appendChild(wrapper);
       });
+      const imageLabel = document.createElement('label');
+      imageLabel.textContent = 'Add images (up to five total)';
+      const imageInput = document.createElement('input');
+      imageInput.type = 'file';
+      imageInput.accept = 'image/png,image/jpeg,image/webp';
+      imageInput.multiple = true;
+      imageInput.className = 'filter-control';
+      imageLabel.appendChild(imageInput);
+      form.appendChild(imageLabel);
       const save = document.createElement('button');
       save.type = 'submit';
       save.className = 'cta-button';
@@ -90,8 +99,17 @@ async function loadSellerProducts(token) {
         const data = Object.fromEntries(new FormData(form).entries());
         data.price = Number(data.price);
         data.inventoryCount = Number(data.inventoryCount);
+        const selectedImages = Array.from(imageInput.files || []);
+        if ((product.imageUrls || []).length + selectedImages.length > 5) {
+          document.getElementById('seller-product-feedback').textContent = 'A listing can have no more than five images.';
+          return;
+        }
         save.disabled = true;
         try {
+          if (selectedImages.length) {
+            data.imageUrls = [...(product.imageUrls || [])];
+            for (const file of selectedImages) data.imageUrls.push(await uploadSellerImage(file, token));
+          }
           const updated = await fetch('/api/my/products/' + product.id, {
             method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
