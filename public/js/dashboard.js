@@ -21,8 +21,65 @@ document.addEventListener('DOMContentLoaded', async () => {
       item.textContent = label + ': ' + value;
       metrics.appendChild(item);
     });
-    if (!['seller', 'both', 'admin'].includes(user.role)) document.getElementById('seller-dashboard-link').hidden = true;
+    if (!['seller', 'both', 'admin'].includes(user.role)) {
+      document.getElementById('seller-dashboard-link').hidden = true;
+      document.getElementById('seller-tools').hidden = true;
+    } else {
+      await loadSellerProducts(token);
+      document.getElementById('seller-product-form').addEventListener('submit', event => createSellerProduct(event, token));
+    }
   } catch (error) {
     status.textContent = error.message || 'Unable to load dashboard information.';
   }
 });
+async function loadSellerProducts(token) {
+  const target = document.getElementById('seller-products-list');
+  try {
+    const response = await fetch('/api/my/products', { headers: { Authorization: 'Bearer ' + token } });
+    if (!response.ok) throw new Error('Unable to load your listings.');
+    const result = await response.json();
+    target.textContent = '';
+    (result.products || []).forEach(product => {
+      const row = document.createElement('div');
+      row.className = 'review-item';
+      const name = document.createElement('strong');
+      name.textContent = product.name;
+      const state = document.createElement('span');
+      state.textContent = product.isActive ? (product.isApproved ? 'Approved and live' : 'Pending approval') : 'Inactive';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn-secondary';
+      remove.textContent = 'Remove listing';
+      remove.disabled = !product.isActive;
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('Remove this listing from the marketplace?')) return;
+        const result = await fetch('/api/my/products/' + product.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+        if (result.ok) loadSellerProducts(token);
+      });
+      row.append(name, document.createTextNode(' — '), state, document.createTextNode(' '), remove);
+      target.appendChild(row);
+    });
+    if (!(result.products || []).length) target.textContent = 'You have not created any listings yet.';
+  } catch (error) { target.textContent = error.message; }
+}
+
+async function createSellerProduct(event, token) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = document.getElementById('seller-product-feedback');
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.price = Number(data.price);
+  data.inventoryCount = Number(data.inventoryCount);
+  try {
+    const response = await fetch('/api/my/products', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Unable to create listing.');
+    feedback.textContent = result.message;
+    form.reset();
+    await loadSellerProducts(token);
+  } catch (error) { feedback.textContent = error.message; }
+}
