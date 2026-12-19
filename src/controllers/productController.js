@@ -310,8 +310,115 @@ async function renderMarketplace(req, res, next) {
   }
 }
 
+
+async function listMyProducts(req, res) {
+  try {
+    const products = await Product.findAll({
+      where: { sellerId: req.user.id },
+      include: [{ model: Category, as: 'category' }],
+      order: [['createdAt', 'DESC']]
+    });
+    return res.json({ success: true, products });
+  } catch (err) {
+    console.error('listMyProducts error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to load your listings' });
+  }
+}
+
+async function createProduct(req, res) {
+  try {
+    const { name, description, price, categoryId, inventoryCount, imageUrls } = req.body || {};
+    const numericPrice = Number(price);
+    const numericInventory = inventoryCount === undefined ? 0 : Number(inventoryCount);
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 160) {
+      return res.status(400).json({ success: false, message: 'Product name is required and must be 160 characters or fewer.' });
+    }
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0 || numericPrice > 100000000) {
+      return res.status(400).json({ success: false, message: 'Enter a valid positive price.' });
+    }
+    if (!Number.isInteger(numericInventory) || numericInventory < 0) {
+      return res.status(400).json({ success: false, message: 'Inventory must be a non-negative whole number.' });
+    }
+    if (description && (typeof description !== 'string' || description.length > 5000)) {
+      return res.status(400).json({ success: false, message: 'Description must be 5,000 characters or fewer.' });
+    }
+    let parsedCategoryId = null;
+    if (categoryId !== undefined && categoryId !== null && categoryId !== '') {
+      parsedCategoryId = Number(categoryId);
+      if (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0 || !(await Category.findByPk(parsedCategoryId))) {
+        return res.status(400).json({ success: false, message: 'Select a valid category.' });
+      }
+    }
+    const safeImages = Array.isArray(imageUrls) ? imageUrls.slice(0, 5).filter(url => {
+      if (typeof url !== 'string' || url.length > 2048) return false;
+      try { return ['https:', 'http:'].includes(new URL(url).protocol); } catch (_) { return false; }
+    }) : [];
+    const product = await Product.create({
+      sellerId: req.user.id,
+      name: name.trim(),
+      description: description ? description.trim() : null,
+      price: numericPrice,
+      categoryId: parsedCategoryId,
+      inventoryCount: numericInventory,
+      imageUrls: safeImages,
+      isActive: true,
+      isApproved: false
+    });
+    return res.status(201).json({ success: true, message: 'Listing submitted for admin approval.', product });
+  } catch (err) {
+    console.error('createProduct error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to create listing' });
+  }
+}
+
+async function updateMyProduct(req, res) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+    const product = await Product.findOne({ where: { id: productId, sellerId: req.user.id } });
+    if (!product) return res.status(404).json({ success: false, message: 'Listing not found.' });
+    const allowed = ['name', 'description', 'price', 'categoryId', 'inventoryCount', 'imageUrls', 'isActive'];
+    const updates = {};
+    for (const key of allowed) if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) updates[key] = req.body[key];
+    if (updates.name !== undefined && (typeof updates.name !== 'string' || !updates.name.trim() || updates.name.trim().length > 160)) return res.status(400).json({ success: false, message: 'Invalid product name.' });
+    if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0)) return res.status(400).json({ success: false, message: 'Invalid price.' });
+    if (updates.inventoryCount !== undefined && (!Number.isInteger(Number(updates.inventoryCount)) || Number(updates.inventoryCount) < 0)) return res.status(400).json({ success: false, message: 'Invalid inventory count.' });
+    if (updates.categoryId !== undefined && updates.categoryId !== null && updates.categoryId !== '' && !(await Category.findByPk(Number(updates.categoryId)))) return res.status(400).json({ success: false, message: 'Invalid category.' });
+    if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => { try { return !['https:', 'http:'].includes(new URL(url).protocol); } catch (_) { return true; } }))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
+    if (updates.name) updates.name = updates.name.trim();
+    if (updates.price !== undefined) updates.price = Number(updates.price);
+    if (updates.inventoryCount !== undefined) updates.inventoryCount = Number(updates.inventoryCount);
+    if (updates.categoryId === '') updates.categoryId = null;
+    // Any material edit returns the listing to moderation; sellers cannot approve their own products.
+    if (Object.keys(updates).some(key => key !== 'isActive')) updates.isApproved = false;
+    await product.update(updates);
+    return res.json({ success: true, message: 'Listing updated. Changes may require approval.', product });
+  } catch (err) {
+    console.error('updateMyProduct error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to update listing' });
+  }
+}
+
+async function deleteMyProduct(req, res) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) return res.status(400).json({ success: false, message: 'Invalid product ID.' });
+    const product = await Product.findOne({ where: { id: productId, sellerId: req.user.id } });
+    if (!product) return res.status(404).json({ success: false, message: 'Listing not found.' });
+    await product.update({ isActive: false });
+    return res.json({ success: true, message: 'Listing removed from the marketplace.' });
+  } catch (err) {
+    console.error('deleteMyProduct error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to remove listing' });
+  }
+}
+
 module.exports = {
   listProducts,
   getProductById,
-  renderMarketplace
+  renderMarketplace,
+  listMyProducts,
+  createProduct,
+  updateMyProduct,
+  deleteMyProduct
 };
