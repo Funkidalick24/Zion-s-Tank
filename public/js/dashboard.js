@@ -15,40 +15,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const conversations = conversationsResponse.ok ? await conversationsResponse.json() : { conversations: [] };
     const notifications = notificationsResponse.ok ? await notificationsResponse.json() : { notifications: [] };
     renderDashboardNotifications(notifications, token);
-    const notificationHeader = document.createElement('p');
-    notificationHeader.textContent = 'Unread notifications: ' + Number(notifications.unreadCount || 0);
-    notificationTarget.appendChild(notificationHeader);
-    const markAll = document.createElement('button');
-    markAll.type = 'button';
-    markAll.className = 'btn-secondary';
-    markAll.textContent = 'Mark all as read';
-    markAll.addEventListener('click', async () => {
-      const response = await fetch('/api/notifications/read-all', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
-      if (response.ok) await loadDashboardNotifications(token);
-    });
-    notificationTarget.appendChild(markAll);
-    (notifications.notifications || []).forEach(item => {
-      const entry = document.createElement('article');
-      entry.className = 'review-item';
-      const title = document.createElement('strong');
-      title.textContent = item.title || 'Notification';
-      const body = document.createElement('p');
-      body.textContent = item.body || '';
-      const date = document.createElement('small');
-      date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
-      const read = document.createElement('button');
-      read.type = 'button';
-      read.className = 'btn-secondary';
-      read.textContent = 'Mark read';
-      read.addEventListener('click', async () => {
-        const response = await fetch('/api/notifications/' + item.id + '/read', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
-        if (response.ok) await loadDashboardNotifications(token);
-      });
-      entry.append(title, body, date);
-      if (!item.isRead) entry.appendChild(read);
-      notificationTarget.appendChild(entry);
-    });
-    if (!(notifications.notifications || []).length) notificationTarget.textContent = 'You are all caught up.';
     status.textContent = 'Welcome back, ' + (user.firstName || 'member') + '. Your account is ' + (user.isVerified ? 'verified.' : 'not yet verified.');
     const unread = (conversations.conversations || []).reduce((sum, item) => sum + Number(item.unreadCount || 0), 0);
     metrics.textContent = '';
