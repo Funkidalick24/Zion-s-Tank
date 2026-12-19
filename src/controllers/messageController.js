@@ -243,7 +243,6 @@ async function markConversationRead(req, res) {
 }
 
 module.exports = {
-  listMyNotifications,
   createOrGetConversation,
   listMyConversations,
   getConversationMessages,
