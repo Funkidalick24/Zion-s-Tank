@@ -36,12 +36,10 @@ async function initializeDatabase() {
     // Test database connection
     await testConnection();
 
-    // Ensure required columns exist for current models
+    // Create missing tables first, then add compatibility columns to existing tables.
+    await sequelize.sync({ force: false });
     await ensureSchema();
-
-    // Sync all models with the database
-    await sequelize.sync({ force: false }); // Set to true only for development/testing
-    console.log('Database synchronized successfully.');
+    console.log('Database schema initialized successfully.');
   } catch (error) {
     console.error('Error initializing database:', error);
     throw error;
