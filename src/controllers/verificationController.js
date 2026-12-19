@@ -12,11 +12,18 @@ async function submitVerification(req, res) {
     const userId = req.user.id;
     const { documentType, documentUrl, notes } = req.body;
 
-    if (!documentType || !documentUrl) {
+    if (typeof documentType !== 'string' || !documentType.trim() || documentType.length > 80 || typeof documentUrl !== 'string' || documentUrl.length > 2048) {
       return res.status(400).json({
         success: false,
-        message: 'documentType and documentUrl are required'
+        message: 'A valid document type and document URL are required.'
       });
+    }
+
+    try {
+      const parsedUrl = new URL(documentUrl);
+      if (!['https:', 'http:'].includes(parsedUrl.protocol)) throw new Error('Invalid protocol');
+    } catch (_) {
+      return res.status(400).json({ success: false, message: 'Document URL must be a valid HTTP or HTTPS URL.' });
     }
 
     // If there's an existing pending request, update it; else create a new one
