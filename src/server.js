@@ -106,7 +106,17 @@ app.get('/register-step3', optionalAuthenticate, (req, res) => res.render('regis
 app.get('/register-step4', optionalAuthenticate, (req, res) => res.render('register-step4', { title: 'Register - Step 4', user: req.user }));
 app.get('/signup', optionalAuthenticate, (req, res) => res.render('register-step1', { title: 'Register - Step 1', user: req.user }));
 app.get('/profile', optionalAuthenticate, (req, res) => res.render('profile', { title: 'Profile', user: req.user }));
-app.get('/admin', optionalAuthenticate, (req, res) => res.render('admin', { title: 'Admin', user: req.user }));
+app.get('/admin', optionalAuthenticate, (req, res) => {
+  // The admin interface must never be exposed to anonymous or non-admin users.
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(req.user ? 403 : 401).render('error', {
+      title: 'Access Restricted',
+      user: req.user || null,
+      message: req.user ? 'You do not have permission to access the admin area.' : 'Please sign in with an administrator account to continue.'
+    });
+  }
+  return res.render('admin', { title: 'Admin', user: req.user });
+});
 app.get('/offline', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'offline.html')));
 
 // Serve static files from public directory
