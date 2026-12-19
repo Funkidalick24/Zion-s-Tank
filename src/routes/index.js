@@ -13,6 +13,7 @@ const productsRoutes = require('./products');
 const eventsRoutes = require('./events');
 const denominationRoutes = require('./denominations');
 const directoryRoutes = require('./directory');
+const notificationsRoutes = require('./notifications');
 
 // Health check route (must be before other routes)
 router.get('/health', (req, res) => {
@@ -31,6 +32,7 @@ router.use('/', profileRoutes);
 router.use('/', trustRatingRoutes);
 router.use('/', verificationRoutes);
 router.use('/', messagesRoutes);
+router.use('/notifications', notificationsRoutes);
 router.use('/', productsRoutes);
 router.use('/events', eventsRoutes);
 router.use('/denominations', denominationRoutes);
