@@ -3,7 +3,7 @@
 <div class="entity-header"><% if (business.profileImageUrl) { %><img class="avatar-md" src="<%= business.profileImageUrl %>" alt="<%= business.businessName %>"><% } %><div><h3><%= business.firstName %> <%= business.lastName %></h3><p class="card-meta">Member since <%= new Date(business.createdAt).toLocaleDateString() %></p></div></div>
 <% if (business.address) { %><p><strong>Location:</strong> <%= business.address %></p><% } %>
 <% if (business.phoneNumber) { %><p><strong>Contact:</strong> <%= business.phoneNumber %></p><% } %>
-<% if (user && user.id !== business.id) { %><button class="cta-button" type="button" onclick="openMessageModal && openMessageModal(<%= business.id %>)">Message this business</button><% } %>
+
 </div><h3 class="section-subheading">Approved products and services</h3><div class="cards-grid cards-grid-md">
 <% products.forEach(product => { %><article class="showcase-card"><% if (product.imageUrls && product.imageUrls.length) { %><img class="media-cover media-md" src="<%= product.imageUrls[0] %>" alt="<%= product.name %>"><% } %><h4 class="card-title"><%= product.name %></h4><% if (product.description) { %><p class="card-copy"><%= product.description %></p><% } %><p class="price-text">$<%= product.price %></p></article><% }) %>
 <% if (!products.length) { %><p class="empty-state">This business has no public listings yet.</p><% } %></div></div></section>
