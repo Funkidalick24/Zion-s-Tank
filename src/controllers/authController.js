@@ -1,6 +1,7 @@
 // Authentication controllers
 const { User, Denomination } = require('../models');
 const { hashPassword, comparePassword, generateToken } = require('../utils/auth');
+const { validateRegistrationInput } = require('../utils/securityValidation');
 
 /**
  * Register a new user
@@ -17,14 +18,9 @@ async function register(req, res) {
       lastName,
       denominationId
     } = req.body;
-    const requestedRole = req.body.role || 'buyer';
-    if (!['buyer', 'seller', 'both'].includes(requestedRole)) {
-      return res.status(400).json({ success: false, message: 'Invalid registration role.' });
-    }
-    if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || password.length < 10 || password.length > 128 || typeof firstName !== 'string' || !firstName.trim() || firstName.length > 80 || typeof lastName !== 'string' || !lastName.trim() || lastName.length > 80) {
-      return res.status(400).json({ success: false, message: 'Provide a valid email, a password of at least 10 characters, and first and last names of 80 characters or fewer.' });
-    }
-    
+    const validation = validateRegistrationInput({ email, password, firstName, lastName, role: req.body.role });
+    if (!validation.valid) return res.status(400).json({ success: false, message: validation.message });
+    const requestedRole = validation.role;
 
     // Check if user already exists
     
