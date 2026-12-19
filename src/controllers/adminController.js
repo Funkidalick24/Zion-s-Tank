@@ -61,10 +61,9 @@ async function updateUserRole(req, res) {
     }
 
     // Update user role and report missing targets clearly.
-    const [updated] = await User.update({ role }, { where: { id: targetId } });
-    if (!updated) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ role });
 
     res.status(200).json({
       success: true,
@@ -95,8 +94,9 @@ async function updateUserVerification(req, res) {
     if (targetId === Number(req.user.id)) {
       return res.status(400).json({ success: false, message: 'You cannot change your own verification status.' });
     }
-    const [updated] = await User.update({ isVerified }, { where: { id: targetId } });
-    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ isVerified });
 
     res.status(200).json({
       success: true,
@@ -127,8 +127,9 @@ async function updateUserStatus(req, res) {
     if (targetId === Number(req.user.id)) {
       return res.status(400).json({ success: false, message: 'You cannot deactivate your own account.' });
     }
-    const [updated] = await User.update({ isActive }, { where: { id: targetId } });
-    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ isActive });
 
     res.status(200).json({
       success: true,
