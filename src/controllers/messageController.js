@@ -1,6 +1,7 @@
 // Messaging controllers (conversations, messages, read-status, notifications)
 const { Conversation, Message, User } = require('../models');
 const { Op } = require('sequelize');
+const { createNotification } = require('../utils/notifications');
 
 // Helper to normalize pair ordering to avoid duplicate conversations
 function normalizePair(a, b) {
@@ -185,20 +186,14 @@ async function sendMessage(req, res) {
     // Update conversation lastMessageAt
     await convo.update({ lastMessageAt: new Date() });
 
-    // Create a notification entry if the model exists (soft dependency)
-    try {
-      const { Notification } = require('../models');
-      if (Notification) {
-        await Notification.create({
-          userId: recipientId,
-          type: 'message',
-          payload: { conversationId, messageId: msg.id, fromUserId: senderId },
-          isRead: false
-        });
-      }
-    } catch (_) {
-      // Notification model may not be present yet; skip silently
-    }
+    await createNotification({
+      userId: recipientId,
+      type: 'message',
+      title: 'New message',
+      body: content.trim().slice(0, 450),
+      resourceType: 'conversation',
+      resourceId: Number(conversationId)
+    });
 
     return res.status(201).json({ success: true, message: msg });
   } catch (err) {
