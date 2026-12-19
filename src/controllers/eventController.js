@@ -99,7 +99,7 @@ async function listEvents(req, res) {
 async function getEvent(req, res) {
   try {
     const id = req.params.id;
-    const event = await Event.findByPk(id, {
+    const event = await Event.findOne({ where: { id, isActive: true },
       include: [
         {
           model: User,
@@ -186,7 +186,7 @@ async function createEventController(req, res) {
       virtualLink,
       maxAttendees,
       eventType: eventType || 'networking',
-      createdBy: req.user ? req.user.id : 1, // Default to user ID 1 for testing
+      createdBy: req.user.id,
       isActive: true
     });
 
@@ -308,8 +308,8 @@ async function rsvpToEvent(req, res) {
     }
 
     const event = await Event.findByPk(eventId);
-    if (!event) {
-      return res.status(404).json({ success: false, message: 'Event not found' });
+    if (!event || !event.isActive) {
+      return res.status(404).json({ success: false, message: 'Event not found or no longer active.' });
     }
 
     // Check if event is full
