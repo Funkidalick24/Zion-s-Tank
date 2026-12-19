@@ -39,9 +39,16 @@ app.use(helmet({
     }
   }
 })); // Security headers
-app.use(cors()); // Cross-origin resource sharing
-app.use(express.json({ limit: '10mb' })); // Parse JSON bodies
-app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by CORS'));
+  },
+  credentials: false
+})); // Same-origin by default; explicitly allow configured frontends only.
+app.use(express.json({ limit: '8mb' })); // Includes bounded base64 product image uploads
+app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 1000 })); // Parse URL-encoded bodies
 
 // Page routes
 app.get('/', optionalAuthenticate, async (req, res) => {
