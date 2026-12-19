@@ -107,11 +107,9 @@ async function login(req, res) {
     const user = await User.findOne({ where: { email } });
 
     if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid credentials'
-      });
+      return res.status(400).json({ success: false, message: 'Invalid credentials' });
     }
+    if (!user.isActive) return res.status(403).json({ success: false, message: 'This account has been deactivated.' });
 
     // Check password
     const isMatch = await comparePassword(password, user.passwordHash);
@@ -305,7 +303,10 @@ async function updateProfile(req, res) {
 async function changePassword(req, res) {
   try {
     const userId = req.user.id;
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 10 || newPassword.length > 128) {
+      return res.status(400).json({ success: false, message: 'Provide your current password and a new password between 10 and 128 characters.' });
+    }
 
     // Get user with password hash
     const user = await User.findByPk(userId);
