@@ -12,6 +12,7 @@ const Verification = require('./verification');
 const Conversation = require('./conversation');
 const Event = require('./event');
 const EventAttendee = require('./eventAttendee');
+const Notification = require('./notification');
 
 // Associations are defined in individual model files
 
@@ -28,5 +29,6 @@ module.exports = {
   Verification,
   Conversation,
   Event,
-  EventAttendee
+  EventAttendee,
+  Notification
 };
