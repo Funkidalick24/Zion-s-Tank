@@ -2,6 +2,7 @@
 const { Event, EventAttendee, User } = require('../models');
 const { Op } = require('sequelize');
 const { createNotification } = require('../utils/notifications');
+const { isAllowedExternalUrl } = require('../utils/securityValidation');
 
 // GET /events - List events with filtering and pagination
 async function listEvents(req, res) {
@@ -165,6 +166,8 @@ async function createEventController(req, res) {
       });
     }
 
+    if (virtualLink && !isAllowedExternalUrl(virtualLink)) return res.status(400).json({ success: false, message: 'Virtual event links must use HTTP or HTTPS.' });
+
     // Validate that either location or virtual link is provided
     if (!location && !virtualLink) {
       return res.status(400).json({
@@ -225,6 +228,8 @@ async function updateEventController(req, res) {
       eventType,
       isActive
     } = req.body;
+
+    if (virtualLink !== undefined && virtualLink && !isAllowedExternalUrl(virtualLink)) return res.status(400).json({ success: false, message: 'Virtual event links must use HTTP or HTTPS.' });
 
     await event.update({
       title,
