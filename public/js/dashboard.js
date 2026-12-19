@@ -14,11 +14,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = profile.user || {};
     const conversations = conversationsResponse.ok ? await conversationsResponse.json() : { conversations: [] };
     const notifications = notificationsResponse.ok ? await notificationsResponse.json() : { notifications: [] };
-    const notificationTarget = document.getElementById('dashboard-notifications');
-    notificationTarget.textContent = '';
+    renderDashboardNotifications(notifications, token);
+    const notificationHeader = document.createElement('p');
+    notificationHeader.textContent = 'Unread notifications: ' + Number(notifications.unreadCount || 0);
+    notificationTarget.appendChild(notificationHeader);
+    const markAll = document.createElement('button');
+    markAll.type = 'button';
+    markAll.className = 'btn-secondary';
+    markAll.textContent = 'Mark all as read';
+    markAll.addEventListener('click', async () => {
+      const response = await fetch('/api/notifications/read-all', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+      if (response.ok) await loadDashboardNotifications(token);
+    });
+    notificationTarget.appendChild(markAll);
     (notifications.notifications || []).forEach(item => {
-      const entry = document.createElement('p');
-      entry.textContent = (item.sender?.businessName || ((item.sender?.firstName || 'A member') + ' ' + (item.sender?.lastName || ''))) + ': ' + item.preview;
+      const entry = document.createElement('article');
+      entry.className = 'review-item';
+      const title = document.createElement('strong');
+      title.textContent = item.title || 'Notification';
+      const body = document.createElement('p');
+      body.textContent = item.body || '';
+      const date = document.createElement('small');
+      date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
+      const read = document.createElement('button');
+      read.type = 'button';
+      read.className = 'btn-secondary';
+      read.textContent = 'Mark read';
+      read.addEventListener('click', async () => {
+        const response = await fetch('/api/notifications/' + item.id + '/read', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+        if (response.ok) await loadDashboardNotifications(token);
+      });
+      entry.append(title, body, date);
+      if (!item.isRead) entry.appendChild(read);
       notificationTarget.appendChild(entry);
     });
     if (!(notifications.notifications || []).length) notificationTarget.textContent = 'You are all caught up.';
@@ -171,4 +198,52 @@ async function createSellerProduct(event, token) {
     await loadSellerProducts(token);
   } catch (error) { feedback.textContent = error.message; }
   finally { submit.disabled = false; }
+}
+
+async function loadDashboardNotifications(token) {
+  const response = await fetch('/api/notifications?limit=20', { headers: { Authorization: 'Bearer ' + token } });
+  const result = response.ok ? await response.json() : { notifications: [], unreadCount: 0 };
+  renderDashboardNotifications(result, token);
+}
+function renderDashboardNotifications(notifications, token) {
+  const notificationTarget = document.getElementById('dashboard-notifications');
+  if (!notificationTarget) return;
+  notificationTarget.textContent = '';
+  const notificationHeader = document.createElement('p');
+  notificationHeader.textContent = 'Unread notifications: ' + Number(notifications.unreadCount || 0);
+  notificationTarget.appendChild(notificationHeader);
+  const markAll = document.createElement('button');
+  markAll.type = 'button';
+  markAll.className = 'btn-secondary';
+  markAll.textContent = 'Mark all as read';
+  markAll.disabled = !notifications.unreadCount;
+  markAll.addEventListener('click', async () => {
+    const response = await fetch('/api/notifications/read-all', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+    if (response.ok) await loadDashboardNotifications(token);
+  });
+  notificationTarget.appendChild(markAll);
+  (notifications.notifications || []).forEach(item => {
+    const entry = document.createElement('article');
+    entry.className = 'review-item';
+    const title = document.createElement('strong');
+    title.textContent = item.title || 'Notification';
+    const body = document.createElement('p');
+    body.textContent = item.body || '';
+    const date = document.createElement('small');
+    date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
+    entry.append(title, body, date);
+    if (!item.isRead) {
+      const read = document.createElement('button');
+      read.type = 'button';
+      read.className = 'btn-secondary';
+      read.textContent = 'Mark read';
+      read.addEventListener('click', async () => {
+        const response = await fetch('/api/notifications/' + item.id + '/read', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+        if (response.ok) await loadDashboardNotifications(token);
+      });
+      entry.appendChild(read);
+    }
+    notificationTarget.appendChild(entry);
+  });
+  if (!(notifications.notifications || []).length) notificationTarget.append('No notifications yet.');
 }
