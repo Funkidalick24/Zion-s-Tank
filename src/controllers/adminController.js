@@ -1,6 +1,6 @@
 // Admin controllers
 
-const { User, Denomination } = require('../models');
+const { User, Denomination, Product, Verification, Event } = require('../models');
 
 /**
  * Get all users for admin management
@@ -61,10 +61,9 @@ async function updateUserRole(req, res) {
     }
 
     // Update user role and report missing targets clearly.
-    const [updated] = await User.update({ role }, { where: { id: targetId } });
-    if (!updated) {
-      return res.status(404).json({ success: false, message: 'User not found' });
-    }
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ role });
 
     res.status(200).json({
       success: true,
@@ -95,8 +94,9 @@ async function updateUserVerification(req, res) {
     if (targetId === Number(req.user.id)) {
       return res.status(400).json({ success: false, message: 'You cannot change your own verification status.' });
     }
-    const [updated] = await User.update({ isVerified }, { where: { id: targetId } });
-    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ isVerified });
 
     res.status(200).json({
       success: true,
@@ -127,8 +127,9 @@ async function updateUserStatus(req, res) {
     if (targetId === Number(req.user.id)) {
       return res.status(400).json({ success: false, message: 'You cannot deactivate your own account.' });
     }
-    const [updated] = await User.update({ isActive }, { where: { id: targetId } });
-    if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+    const target = await User.findByPk(targetId);
+    if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+    await target.update({ isActive });
 
     res.status(200).json({
       success: true,
@@ -279,7 +280,26 @@ async function deleteDenomination(req, res) {
   }
 }
 
+
+async function getAdminOverview(req, res) {
+  try {
+    const [totalMembers, activeMembers, verifiedMembers, pendingProducts, pendingVerifications, upcomingEvents] = await Promise.all([
+      User.count(),
+      User.count({ where: { isActive: true } }),
+      User.count({ where: { isVerified: true, isActive: true } }),
+      Product.count({ where: { isApproved: false, isActive: true } }),
+      Verification.count({ where: { status: 'pending' } }),
+      Event.count({ where: { eventDate: { [require('sequelize').Op.gte]: new Date() } } })
+    ]);
+    return res.json({ success: true, overview: { totalMembers, activeMembers, verifiedMembers, pendingProducts, pendingVerifications, upcomingEvents } });
+  } catch (error) {
+    console.error('Get admin overview error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to load admin overview.' });
+  }
+}
+
 module.exports = {
+  getAdminOverview,
   getUsers,
   updateUserRole,
   updateUserVerification,
