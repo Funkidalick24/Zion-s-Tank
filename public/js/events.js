@@ -240,11 +240,11 @@ function showEventModal(event, userAttendance) {
                 <p><strong>Type:</strong> ${escapeHtml(event.eventType)}</p>
                 <p><strong>Attendees:</strong> ${event.currentAttendees}${event.maxAttendees ? ` / ${event.maxAttendees}` : ''}</p>
                 ${event.location ? `<p><strong>Location:</strong> ${escapeHtml(event.location)}</p>` : ''}
-                ${event.virtualLink ? `<p><strong>Virtual Link:</strong> <a href="${escapeHtml(event.virtualLink)}" target="_blank">${escapeHtml(event.virtualLink)}</a></p>` : ''}
+                ${event.virtualLink && /^https?:\/\//i.test(event.virtualLink) ? `<p><strong>Virtual Link:</strong> <a href="${escapeHtml(event.virtualLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(event.virtualLink)}</a></p>` : ''}
             </div>
             <div>
                 <h3 class="event-detail-heading">Description</h3>
-                <p class="card-copy">${event.description}</p>
+                <p class="card-copy">${escapeHtml(event.description)}</p>
                 <p class="card-meta">
                     <strong>Organized by:</strong> ${escapeHtml(event.creator.firstName)} ${escapeHtml(event.creator.lastName)}
                     ${event.creator.businessName ? `(${escapeHtml(event.creator.businessName)})` : ''}
