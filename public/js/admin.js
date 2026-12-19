@@ -270,13 +270,13 @@ function displayVerificationQueue(verifications) {
                 ${pendingVerifications.map(verification => `
                     <tr>
                         <td>${verification.id}</td>
-                        <td>${verification.user ? verification.user.firstName + ' ' + verification.user.lastName : 'Unknown'}</td>
-                        <td>${verification.user ? verification.user.email : 'Unknown'}</td>
-                        <td>${verification.documentType}</td>
+                        <td>${escapeHtml(verification.user ? verification.user.firstName + ' ' + verification.user.lastName : 'Unknown')}</td>
+                        <td>${escapeHtml(verification.user ? verification.user.email : 'Unknown')}</td>
+                        <td>${escapeHtml(verification.documentType)}</td>
                         <td>${new Date(verification.submittedAt).toLocaleDateString()}</td>
-                        <td>${verification.notes || 'N/A'}</td>
+                        <td>${escapeHtml(verification.notes || 'N/A')}</td>
                         <td>
-                            <a href="${verification.documentUrl}" target="_blank" class="btn-link">
+                            <a href="${/^https?:\/\//i.test(verification.documentUrl || '') ? escapeHtml(verification.documentUrl) : '#'}" rel="noopener noreferrer" target="_blank" class="btn-link">
                                 <i class="fas fa-external-link-alt"></i> View
                             </a>
                         </td>
@@ -555,7 +555,7 @@ async function rejectVerification(verificationId) {
 function showMessage(elementId, message, type) {
     const element = document.getElementById(elementId);
     if (element) {
-        element.innerHTML = `<div class="message ${type}">${message}</div>`;
+        element.innerHTML = `<div class="message ${escapeHtml(type)}">${escapeHtml(message)}</div>`;
     }
 }
 
