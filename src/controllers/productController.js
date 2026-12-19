@@ -382,8 +382,10 @@ async function updateMyProduct(req, res) {
     const updates = {};
     for (const key of allowed) if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) updates[key] = req.body[key];
     if (updates.name !== undefined && (typeof updates.name !== 'string' || !updates.name.trim() || updates.name.trim().length > 160)) return res.status(400).json({ success: false, message: 'Invalid product name.' });
-    if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0)) return res.status(400).json({ success: false, message: 'Invalid price.' });
+    if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0 || Number(updates.price) > 100000000)) return res.status(400).json({ success: false, message: 'Invalid price.' });
     if (updates.inventoryCount !== undefined && (!Number.isInteger(Number(updates.inventoryCount)) || Number(updates.inventoryCount) < 0)) return res.status(400).json({ success: false, message: 'Invalid inventory count.' });
+    if (updates.description !== undefined && (typeof updates.description !== 'string' || updates.description.length > 5000)) return res.status(400).json({ success: false, message: 'Description must be 5,000 characters or fewer.' });
+    if (updates.isActive !== undefined && typeof updates.isActive !== 'boolean') return res.status(400).json({ success: false, message: 'Invalid listing status.' });
     if (updates.categoryId !== undefined && updates.categoryId !== null && updates.categoryId !== '' && !(await Category.findByPk(Number(updates.categoryId)))) return res.status(400).json({ success: false, message: 'Invalid category.' });
     if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => !isAllowedProductImageUrl(url)))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
     if (updates.name) updates.name = updates.name.trim();
