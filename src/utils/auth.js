@@ -7,7 +7,11 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const SALT_ROUNDS = 10;
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET must be configured in production.');
+}
+const EFFECTIVE_JWT_SECRET = JWT_SECRET || 'development-only-change-this-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 
 // Session blacklist for invalidated sessions
@@ -73,7 +77,7 @@ function generateToken(user, sessionInfo = {}) {
     deviceId: sessionInfo.deviceId || crypto.randomBytes(8).toString('hex')
   };
 
-  const token = jwt.sign(payload, JWT_SECRET, {
+  const token = jwt.sign(payload, EFFECTIVE_JWT_SECRET, {
     expiresIn: JWT_EXPIRES_IN
   });
 
@@ -87,7 +91,7 @@ function generateToken(user, sessionInfo = {}) {
  */
 function verifyToken(token) {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, EFFECTIVE_JWT_SECRET);
 
     // Check if this is a session token
     if (decoded.type === 'session') {
