@@ -32,6 +32,8 @@ document.addEventListener('DOMContentLoaded', function() {
     loadUsers();
     loadDenominations();
     loadAdminOverview();
+    loadPendingProducts();
+    loadPendingVerifications();
 
     // Setup form handlers
     setupFormHandlers();
@@ -268,13 +270,13 @@ function displayVerificationQueue(verifications) {
                 ${pendingVerifications.map(verification => `
                     <tr>
                         <td>${verification.id}</td>
-                        <td>${verification.user ? verification.user.firstName + ' ' + verification.user.lastName : 'Unknown'}</td>
-                        <td>${verification.user ? verification.user.email : 'Unknown'}</td>
-                        <td>${verification.documentType}</td>
+                        <td>${escapeHtml(verification.user ? verification.user.firstName + ' ' + verification.user.lastName : 'Unknown')}</td>
+                        <td>${escapeHtml(verification.user ? verification.user.email : 'Unknown')}</td>
+                        <td>${escapeHtml(verification.documentType)}</td>
                         <td>${new Date(verification.submittedAt).toLocaleDateString()}</td>
-                        <td>${verification.notes || 'N/A'}</td>
+                        <td>${escapeHtml(verification.notes || 'N/A')}</td>
                         <td>
-                            <a href="${verification.documentUrl}" target="_blank" class="btn-link">
+                            <a href="${/^https?:\/\//i.test(verification.documentUrl || '') ? escapeHtml(verification.documentUrl) : '#'}" rel="noopener noreferrer" target="_blank" class="btn-link">
                                 <i class="fas fa-external-link-alt"></i> View
                             </a>
                         </td>
@@ -553,6 +555,110 @@ async function rejectVerification(verificationId) {
 function showMessage(elementId, message, type) {
     const element = document.getElementById(elementId);
     if (element) {
-        element.innerHTML = `<div class="message ${type}">${message}</div>`;
+        element.innerHTML = `<div class="message ${escapeHtml(type)}">${escapeHtml(message)}</div>`;
     }
+}
+
+async function loadPendingProducts() {
+    const target = document.getElementById('admin-pending-products');
+    if (!target) return;
+    try {
+        const response = await fetch('/api/admin/products/pending', { headers: { Authorization: `Bearer ${authToken}` } });
+        if (!response.ok) throw new Error('Unable to load pending listings.');
+        const result = await response.json();
+        target.textContent = '';
+        (result.products || []).forEach(product => {
+            const item = document.createElement('article');
+            item.className = 'review-item';
+            const title = document.createElement('h4');
+            title.textContent = product.name;
+            const seller = document.createElement('p');
+            seller.textContent = 'Seller: ' + (product.seller?.businessName || ((product.seller?.firstName || '') + ' ' + (product.seller?.lastName || '')));
+            const price = document.createElement('p');
+            price.textContent = 'Price: $' + product.price;
+            const note = document.createElement('textarea');
+            note.className = 'filter-control';
+            note.maxLength = 1000;
+            note.placeholder = 'Optional feedback for the seller (required when returning for changes)';
+            const approve = document.createElement('button');
+            approve.type = 'button';
+            approve.className = 'cta-button';
+            approve.textContent = 'Approve';
+            const reject = document.createElement('button');
+            reject.type = 'button';
+            reject.className = 'btn-secondary';
+            reject.textContent = 'Return for changes';
+            const decide = async approved => {
+                if (!approved && !note.value.trim()) { note.focus(); note.setCustomValidity('Please explain what the seller should change.'); note.reportValidity(); return; }
+                const decision = await fetch('/api/admin/products/' + product.id + '/moderation', {
+                    method: 'PATCH',
+                    headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ approved, note: note.value.trim() })
+                });
+                const data = await decision.json();
+                if (!decision.ok) { target.textContent = data.message || 'Unable to save moderation decision.'; return; }
+                await loadPendingProducts();
+                loadAdminOverview();
+            };
+            approve.addEventListener('click', () => decide(true));
+            reject.addEventListener('click', () => decide(false));
+            item.append(title, seller, price, note, approve, document.createTextNode(' '), reject);
+            target.appendChild(item);
+        });
+        if (!(result.products || []).length) target.textContent = 'There are no listings awaiting review.';
+    } catch (error) { target.textContent = error.message; }
+}
+
+async function loadPendingVerifications() {
+    const target = document.getElementById('admin-pending-verifications');
+    if (!target) return;
+    try {
+        const response = await fetch('/api/verification/all', { headers: { Authorization: `Bearer ${authToken}` } });
+        if (!response.ok) throw new Error('Unable to load verification requests.');
+        const result = await response.json();
+        const pending = (result.verifications || []).filter(item => item.status === 'pending');
+        target.textContent = '';
+        pending.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'review-item';
+            const title = document.createElement('h4');
+            title.textContent = (item.user?.firstName || 'Member') + ' ' + (item.user?.lastName || '');
+            const type = document.createElement('p');
+            type.textContent = 'Document type: ' + item.documentType;
+            const documentLink = document.createElement('a');
+            documentLink.href = item.documentUrl;
+            documentLink.target = '_blank';
+            documentLink.rel = 'noopener noreferrer';
+            documentLink.textContent = 'Open submitted document';
+            const notes = document.createElement('textarea');
+            notes.className = 'filter-control';
+            notes.maxLength = 1000;
+            notes.placeholder = 'Reason or instructions if rejecting';
+            const approve = document.createElement('button');
+            approve.type = 'button';
+            approve.className = 'cta-button';
+            approve.textContent = 'Approve verification';
+            const reject = document.createElement('button');
+            reject.type = 'button';
+            reject.className = 'btn-secondary';
+            reject.textContent = 'Reject with notes';
+            approve.addEventListener('click', () => decide('approve'));
+            reject.addEventListener('click', () => decide('reject'));
+            async function decide(action) {
+                if (action === 'reject' && !notes.value.trim()) { notes.focus(); notes.setCustomValidity('Provide a reason for rejection.'); notes.reportValidity(); return; }
+                const result = await fetch('/api/verification/' + item.id + '/' + action, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notes: notes.value.trim() })
+                });
+                const data = await result.json();
+                if (!result.ok) { target.textContent = data.message || 'Unable to save verification decision.'; return; }
+                await loadPendingVerifications();
+                loadAdminOverview();
+            }
+            card.append(title, type, documentLink, notes, approve, document.createTextNode(' '), reject);
+            target.appendChild(card);
+        });
+        if (!pending.length) target.textContent = 'There are no verification requests awaiting review.';
+    } catch (error) { target.textContent = error.message; }
 }

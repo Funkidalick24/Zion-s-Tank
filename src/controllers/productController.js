@@ -1,6 +1,10 @@
 // Product listing and search with same-denomination default
 const { Product, Category, User, Denomination } = require('../models');
 const { Op } = require('sequelize');
+const fs = require('fs').promises;
+const path = require('path');
+const crypto = require('crypto');
+const { isAllowedProductImageUrl } = require('../utils/securityValidation');
 
 // Build sorting
 function buildSort(sort) {
@@ -349,10 +353,7 @@ async function createProduct(req, res) {
         return res.status(400).json({ success: false, message: 'Select a valid category.' });
       }
     }
-    const safeImages = Array.isArray(imageUrls) ? imageUrls.slice(0, 5).filter(url => {
-      if (typeof url !== 'string' || url.length > 2048) return false;
-      try { return ['https:', 'http:'].includes(new URL(url).protocol); } catch (_) { return false; }
-    }) : [];
+    const safeImages = Array.isArray(imageUrls) ? imageUrls.slice(0, 5).filter(isAllowedProductImageUrl) : [];
     const product = await Product.create({
       sellerId: req.user.id,
       name: name.trim(),
@@ -381,16 +382,18 @@ async function updateMyProduct(req, res) {
     const updates = {};
     for (const key of allowed) if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) updates[key] = req.body[key];
     if (updates.name !== undefined && (typeof updates.name !== 'string' || !updates.name.trim() || updates.name.trim().length > 160)) return res.status(400).json({ success: false, message: 'Invalid product name.' });
-    if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0)) return res.status(400).json({ success: false, message: 'Invalid price.' });
+    if (updates.price !== undefined && (!Number.isFinite(Number(updates.price)) || Number(updates.price) <= 0 || Number(updates.price) > 100000000)) return res.status(400).json({ success: false, message: 'Invalid price.' });
     if (updates.inventoryCount !== undefined && (!Number.isInteger(Number(updates.inventoryCount)) || Number(updates.inventoryCount) < 0)) return res.status(400).json({ success: false, message: 'Invalid inventory count.' });
+    if (updates.description !== undefined && (typeof updates.description !== 'string' || updates.description.length > 5000)) return res.status(400).json({ success: false, message: 'Description must be 5,000 characters or fewer.' });
+    if (updates.isActive !== undefined && typeof updates.isActive !== 'boolean') return res.status(400).json({ success: false, message: 'Invalid listing status.' });
     if (updates.categoryId !== undefined && updates.categoryId !== null && updates.categoryId !== '' && !(await Category.findByPk(Number(updates.categoryId)))) return res.status(400).json({ success: false, message: 'Invalid category.' });
-    if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => { try { return !['https:', 'http:'].includes(new URL(url).protocol); } catch (_) { return true; } }))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
+    if (updates.imageUrls !== undefined && (!Array.isArray(updates.imageUrls) || updates.imageUrls.length > 5 || updates.imageUrls.some(url => !isAllowedProductImageUrl(url)))) return res.status(400).json({ success: false, message: 'Provide up to five valid image URLs.' });
     if (updates.name) updates.name = updates.name.trim();
     if (updates.price !== undefined) updates.price = Number(updates.price);
     if (updates.inventoryCount !== undefined) updates.inventoryCount = Number(updates.inventoryCount);
     if (updates.categoryId === '') updates.categoryId = null;
     // Any material edit returns the listing to moderation; sellers cannot approve their own products.
-    if (Object.keys(updates).some(key => key !== 'isActive')) updates.isApproved = false;
+    if (Object.keys(updates).some(key => key !== 'isActive')) { updates.isApproved = false; updates.moderationNote = null; }
     await product.update(updates);
     return res.json({ success: true, message: 'Listing updated. Changes may require approval.', product });
   } catch (err) {
@@ -413,7 +416,34 @@ async function deleteMyProduct(req, res) {
   }
 }
 
+async function uploadProductImage(req, res) {
+  try {
+    const { image } = req.body || {};
+    if (typeof image !== 'string') return res.status(400).json({ success: false, message: 'Image data is required.' });
+    const match = image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ success: false, message: 'Only PNG, JPEG and WebP images are accepted.' });
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) return res.status(413).json({ success: false, message: 'Images must be 5 MB or smaller.' });
+    const signatures = {
+      png: buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+      jpeg: buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+      webp: buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP'
+    };
+    if (!signatures[match[1]]) return res.status(400).json({ success: false, message: 'The uploaded file does not match its declared image type.' });
+    const extension = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const directory = process.env.PRODUCT_UPLOAD_DIR || path.join(__dirname, '..', '..', 'public', 'uploads', 'products');
+    await fs.mkdir(directory, { recursive: true });
+    const filename = crypto.randomUUID() + '.' + extension;
+    await fs.writeFile(path.join(directory, filename), buffer, { flag: 'wx', mode: 0o644 });
+    return res.status(201).json({ success: true, url: '/uploads/products/' + filename });
+  } catch (error) {
+    console.error('uploadProductImage error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to upload image.' });
+  }
+}
+
 module.exports = {
+  uploadProductImage,
   listProducts,
   getProductById,
   renderMarketplace,

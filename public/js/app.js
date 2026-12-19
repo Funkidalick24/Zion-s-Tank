@@ -1,3 +1,7 @@
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character]));
+}
+
 // Basic frontend functionality for Trustworthy Platform
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -256,8 +260,8 @@ function displayMessages(messages) {
         const messageItem = document.createElement('div');
         messageItem.className = 'message-item';
         messageItem.innerHTML = `
-            <strong>${message.sender || 'Unknown'}</strong><br>
-            <small>${message.subject || message.content?.substring(0, 50) + '...' || 'No subject'}</small>
+            <strong>${escapeHtml(message.sender || 'Unknown')}</strong><br>
+            <small>${escapeHtml(message.subject || message.content?.substring(0, 50) + '...' || 'No subject')}</small>
         `;
         messageItem.addEventListener('click', () => openMessageThread(message.id));
         messagesList.appendChild(messageItem);
@@ -278,9 +282,9 @@ async function openMessageThread(messageId) {
         content.innerHTML = `<h2>Message Thread</h2>` +
             thread.map(msg => `
                 <div class='message-thread-item'>
-                    <div class='message-thread-from'>From: ${msg.senderName || msg.sender || 'Unknown'}</div>
+                    <div class='message-thread-from'>From: ${escapeHtml(msg.senderName || msg.sender || 'Unknown')}</div>
                     <div class='message-thread-time'>${msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ''}</div>
-                    <div class='message-thread-body'>${msg.content || msg.text || ''}</div>
+                    <div class='message-thread-body'>${escapeHtml(msg.content || msg.text || '')}</div>
                 </div>
             `).join('');
         modal.style.display = 'block';
@@ -443,15 +447,15 @@ function displayProducts(products, searchTerm = '', category = '', location = ''
         const productCard = document.createElement('div');
         productCard.className = 'product-card';
         productCard.innerHTML = `
-            <div class="product-badge">${product.condition || 'New'}</div>
-            <h3>${product.name || 'Product Name'}</h3>
-            <p>${product.description || 'Product description'}</p>
-            <p class="price">$${product.price || 'N/A'}</p>
+            <div class="product-badge">${escapeHtml(product.condition || 'New')}</div>
+            <h3>${escapeHtml(product.name || 'Product Name')}</h3>
+            <p>${escapeHtml(product.description || 'Product description')}</p>
+            <p class="price">${escapeHtml(product.price || 'N/A')}</p>
             <div class="product-card-actions">
-                <button class="cta-button" onclick="viewProduct(${product.id})">
+                <button class="cta-button" onclick="viewProduct(${Number(product.id)})">
                     <i class="fas fa-eye"></i> View Details
                 </button>
-                <button class="cta-button button-secondary" onclick="contactSeller(${product.id})">
+                <button class="cta-button button-secondary" onclick="contactSeller(${Number(product.id)})">
                     <i class="fas fa-envelope"></i> Contact Seller
                 </button>
             </div>
@@ -472,13 +476,13 @@ async function viewProduct(productId) {
         const modal = document.getElementById('product-modal');
         const content = document.getElementById('product-detail-content');
         content.innerHTML = `
-            <h2 class="card-title">${product.name}</h2>
-            <p class="card-copy">${product.description}</p>
+            <h2 class="card-title">${escapeHtml(product.name)}</h2>
+            <p class="card-copy">${escapeHtml(product.description || '')}</p>
             <p><strong>Price:</strong> $${product.price}</p>
-            <p><strong>Category:</strong> ${product.category ? product.category.name : 'N/A'}</p>
-            <p><strong>Seller:</strong> ${product.seller ? product.seller.firstName + ' ' + product.seller.lastName : 'N/A'}</p>
+            <p><strong>Category:</strong> ${escapeHtml(product.category ? product.category.name : 'N/A')}</p>
+            <p><strong>Seller:</strong> ${escapeHtml(product.seller ? product.seller.firstName + ' ' + product.seller.lastName : 'N/A')}</p>
             <div class="modal-action-row">
-                <button class="cta-button" onclick="contactSeller(${product.id})"><i class='fas fa-envelope'></i> Contact Seller</button>
+                <button class="cta-button" onclick="contactSeller(${Number(product.id)})"><i class='fas fa-envelope'></i> Contact Seller</button>
             </div>
         `;
         modal.style.display = 'block';
@@ -530,7 +534,7 @@ async function contactSeller(productId) {
             if (result.success) {
                 document.getElementById('contact-seller-message').innerHTML = '<div class="message success">Message sent to seller!</div>';
             } else {
-                document.getElementById('contact-seller-message').innerHTML = `<div class="message error">${result.message || 'Failed to send message.'}</div>`;
+                document.getElementById('contact-seller-message').innerHTML = `<div class="message error">${escapeHtml(result.message || 'Failed to send message.')}</div>`;
             }
         } catch (error) {
             document.getElementById('contact-seller-message').innerHTML = '<div class="message error">Network error. Please try again.</div>';
@@ -574,15 +578,15 @@ async function loadProfile() {
                 <h3>Your Profile</h3>
                 <div class="profile-summary-card">
                     <div class="review-two-col">
-                        <div><strong>Name:</strong> ${user.firstName} ${user.lastName}</div>
-                        <div><strong>Email:</strong> ${user.email}</div>
-                        <div><strong>Role:</strong> ${user.role}</div>
+                        <div><strong>Name:</strong> ${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}</div>
+                        <div><strong>Email:</strong> ${escapeHtml(user.email)}</div>
+                        <div><strong>Role:</strong> ${escapeHtml(user.role)}</div>
                         <div><strong>Trust Score:</strong> ${user.trustScore || 'Not rated yet'}</div>
                         <div><strong>Member since:</strong> ${new Date(user.createdAt).toLocaleDateString()}</div>
                         <div><strong>Last login:</strong> ${user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never'}</div>
                     </div>
-                    ${user.businessName ? `<div><strong>Business:</strong> ${user.businessName}</div>` : ''}
-                    ${user.denominationName ? `<div><strong>Denomination:</strong> ${user.denominationName}</div>` : ''}
+                    ${user.businessName ? `<div><strong>Business:</strong> ${escapeHtml(user.businessName)}</div>` : ''}
+                    ${user.denominationName ? `<div><strong>Denomination:</strong> ${escapeHtml(user.denominationName)}</div>` : ''}
                     <div class="modal-action-row">
                         <button class="cta-button" onclick="showEditProfileModal()">Edit Profile</button>
                     </div>
@@ -1156,9 +1160,9 @@ function updateAuthUI() {
 
         accountPopover.innerHTML = `
             <div class="popover-content">
-                <h3>Welcome, ${currentUser.firstName}!</h3>
+                <h3>Welcome, ${escapeHtml(currentUser.firstName)}!</h3>
                 <div class="user-status logged-in">
-                    <span><i class="fas fa-envelope"></i> ${currentUser.email}</span>
+                    <span><i class="fas fa-envelope"></i> ${escapeHtml(currentUser.email)}</span>
                     <button class="logout-btn" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
                 </div>
                 ${adminButton}
@@ -1295,7 +1299,7 @@ async function handleLogoutAll() {
 function showMessage(elementId, message, type) {
     const element = document.getElementById(elementId);
     if (element) {
-        element.innerHTML = `<div class="${type}-message">${message}</div>`;
+        element.innerHTML = `<div class="${type}-message">${escapeHtml(message)}</div>`;
     }
 }
 
@@ -1420,7 +1424,7 @@ function showNotification(message, type = 'info') {
         notification.innerHTML = `
             <div class="fallback-notification ${type}">
                 <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
-                ${message}
+                ${escapeHtml(message)}
             </div>
         `;
 
@@ -1615,31 +1619,31 @@ function displayDirectory(users) {
         directoryCard.innerHTML = `
             <div class="directory-header">
                 <div class="business-logo">
-                    ${user.businessName ? user.businessName.charAt(0) : user.firstName.charAt(0)}
+                    ${escapeHtml(user.businessName ? user.businessName.charAt(0) : (user.firstName || 'M').charAt(0))}
                 </div>
                 <div class="business-info">
-                    <h4>${user.businessName || `${user.firstName} ${user.lastName}`}</h4>
+                    <h4>${escapeHtml(user.businessName || `${user.firstName || ''} ${user.lastName || ''}`)}</h4>
                     <span class="business-category">${getCategoryName(user.role)}</span>
-                    ${user.denomination ? `<span class="denomination-badge">${user.denomination.name}</span>` : ''}
+                    ${user.denomination ? `<span class="denomination-badge">${escapeHtml(user.denomination.name)}</span>` : ''}
                 </div>
             </div>
-            <p class="business-details">${user.businessDescription || 'Business description not available'}</p>
+            <p class="business-details">${escapeHtml(user.businessDescription || 'Business description not available')}</p>
             <div class="business-contact">
                 <div class="contact-item">
                     <i class="fas fa-user"></i>
-                    <span>${user.firstName} ${user.lastName}</span>
+                    <span>${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}</span>
                 </div>
                 ${user.phoneNumber ? `<div class="contact-item">
                     <i class="fas fa-phone"></i>
-                    <span>${user.phoneNumber}</span>
+                    <span>${escapeHtml(user.phoneNumber)}</span>
                 </div>` : ''}
                 <div class="contact-item">
                     <i class="fas fa-envelope"></i>
-                    <span>${user.email}</span>
+                    <span>${escapeHtml(user.email)}</span>
                 </div>
                 ${user.address ? `<div class="contact-item">
                     <i class="fas fa-map-marker-alt"></i>
-                    <span>${user.address}</span>
+                    <span>${escapeHtml(user.address)}</span>
                 </div>` : ''}
                 ${user.trustScore ? `<div class="contact-item">
                     <i class="fas fa-star"></i>
@@ -1647,10 +1651,10 @@ function displayDirectory(users) {
                 </div>` : ''}
             </div>
             <div class="business-actions">
-                <button class="cta-button" onclick="contactBusiness(${user.id})">
+                <button class="cta-button" onclick="contactBusiness(${Number(user.id)})">
                     <i class="fas fa-envelope"></i> Contact
                 </button>
-                ${user.profileImageUrl ? `<button class="cta-button button-secondary" onclick="viewProfile(${user.id})">
+                ${user.profileImageUrl ? `<button class="cta-button button-secondary" onclick="viewProfile(${Number(user.id)})">
                     <i class="fas fa-user"></i> View Profile
                 </button>` : ''}
             </div>

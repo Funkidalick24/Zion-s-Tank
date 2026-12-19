@@ -7,19 +7,15 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const SALT_ROUNDS = 10;
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('JWT_SECRET must be configured in production.');
+}
+const EFFECTIVE_JWT_SECRET = JWT_SECRET || 'development-only-change-this-secret';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 
 // Session blacklist for invalidated sessions
 const invalidatedSessions = new Set();
-const BLACKLIST_CLEANUP_INTERVAL = 60 * 60 * 1000; // Clean up old entries every hour
-
-// Clean up invalidated sessions periodically
-setInterval(() => {
-  // In a production system, you might want to persist this blacklist
-  // For now, we'll just clear it periodically to prevent memory leaks
-  invalidatedSessions.clear();
-}, BLACKLIST_CLEANUP_INTERVAL);
 
 /**
  * Hash a password
@@ -64,6 +60,7 @@ function generateToken(user, sessionInfo = {}) {
     id: user.id,
     email: user.email,
     role: user.role,
+    tokenVersion: Number(user.tokenVersion || 0),
     sessionId: sessionId,
     type: 'session',
     // Session metadata
@@ -73,7 +70,7 @@ function generateToken(user, sessionInfo = {}) {
     deviceId: sessionInfo.deviceId || crypto.randomBytes(8).toString('hex')
   };
 
-  const token = jwt.sign(payload, JWT_SECRET, {
+  const token = jwt.sign(payload, EFFECTIVE_JWT_SECRET, {
     expiresIn: JWT_EXPIRES_IN
   });
 
@@ -87,7 +84,7 @@ function generateToken(user, sessionInfo = {}) {
  */
 function verifyToken(token) {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, EFFECTIVE_JWT_SECRET);
 
     // Check if this is a session token
     if (decoded.type === 'session') {

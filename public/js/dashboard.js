@@ -14,14 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = profile.user || {};
     const conversations = conversationsResponse.ok ? await conversationsResponse.json() : { conversations: [] };
     const notifications = notificationsResponse.ok ? await notificationsResponse.json() : { notifications: [] };
-    const notificationTarget = document.getElementById('dashboard-notifications');
-    notificationTarget.textContent = '';
-    (notifications.notifications || []).forEach(item => {
-      const entry = document.createElement('p');
-      entry.textContent = (item.sender?.businessName || ((item.sender?.firstName || 'A member') + ' ' + (item.sender?.lastName || ''))) + ': ' + item.preview;
-      notificationTarget.appendChild(entry);
-    });
-    if (!(notifications.notifications || []).length) notificationTarget.textContent = 'You are all caught up.';
+    renderDashboardNotifications(notifications, token);
     status.textContent = 'Welcome back, ' + (user.firstName || 'member') + '. Your account is ' + (user.isVerified ? 'verified.' : 'not yet verified.');
     const unread = (conversations.conversations || []).reduce((sum, item) => sum + Number(item.unreadCount || 0), 0);
     metrics.textContent = '';
@@ -42,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     status.textContent = error.message || 'Unable to load dashboard information.';
   }
 });
+
 async function loadSellerProducts(token) {
   const target = document.getElementById('seller-products-list');
   try {
@@ -50,37 +44,132 @@ async function loadSellerProducts(token) {
     const result = await response.json();
     target.textContent = '';
     (result.products || []).forEach(product => {
-      const row = document.createElement('div');
-      row.className = 'review-item';
-      const name = document.createElement('strong');
-      name.textContent = product.name;
-      const state = document.createElement('span');
-      state.textContent = product.isActive ? (product.isApproved ? 'Approved and live' : 'Pending approval') : 'Inactive';
+      const card = document.createElement('article');
+      card.className = 'review-item';
+      const heading = document.createElement('h4');
+      heading.textContent = product.name;
+      const state = document.createElement('p');
+      state.textContent = product.isActive ? (product.isApproved ? 'Approved and live' : 'Awaiting approval') : 'Inactive';
+      const note = document.createElement('p');
+      note.textContent = product.moderationNote ? 'Admin feedback: ' + product.moderationNote : '';
+      const form = document.createElement('form');
+      form.className = 'filter-grid';
+      const fields = [
+        ['name', 'Product name', 'text', product.name],
+        ['price', 'Price (USD)', 'number', product.price],
+        ['inventoryCount', 'Inventory', 'number', product.inventoryCount],
+        ['description', 'Description', 'text', product.description || '']
+      ];
+      fields.forEach(([name, labelText, type, value]) => {
+        const wrapper = document.createElement('label');
+        wrapper.textContent = labelText;
+        const input = name === 'description' ? document.createElement('textarea') : document.createElement('input');
+        input.name = name;
+        input.type = type;
+        input.value = value;
+        input.className = 'filter-control';
+        if (name === 'name') input.maxLength = 160;
+        if (name === 'description') input.maxLength = 5000;
+        if (name === 'price') { input.min = '0.01'; input.step = '0.01'; }
+        if (name === 'inventoryCount') { input.min = '0'; input.step = '1'; }
+        wrapper.appendChild(input);
+        form.appendChild(wrapper);
+      });
+      const imageLabel = document.createElement('label');
+      imageLabel.textContent = 'Add images (up to five total)';
+      const imageInput = document.createElement('input');
+      imageInput.type = 'file';
+      imageInput.accept = 'image/png,image/jpeg,image/webp';
+      imageInput.multiple = true;
+      imageInput.className = 'filter-control';
+      imageLabel.appendChild(imageInput);
+      form.appendChild(imageLabel);
+      const save = document.createElement('button');
+      save.type = 'submit';
+      save.className = 'cta-button';
+      save.textContent = 'Save changes';
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'btn-secondary';
-      remove.textContent = 'Remove listing';
+      remove.textContent = product.isActive ? 'Deactivate listing' : 'Inactive';
       remove.disabled = !product.isActive;
-      remove.addEventListener('click', async () => {
-        if (!window.confirm('Remove this listing from the marketplace?')) return;
-        const result = await fetch('/api/my/products/' + product.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
-        if (result.ok) loadSellerProducts(token);
+      form.append(save, remove);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form).entries());
+        data.price = Number(data.price);
+        data.inventoryCount = Number(data.inventoryCount);
+        const selectedImages = Array.from(imageInput.files || []);
+        if ((product.imageUrls || []).length + selectedImages.length > 5) {
+          document.getElementById('seller-product-feedback').textContent = 'A listing can have no more than five images.';
+          return;
+        }
+        save.disabled = true;
+        try {
+          if (selectedImages.length) {
+            data.imageUrls = [...(product.imageUrls || [])];
+            for (const file of selectedImages) data.imageUrls.push(await uploadSellerImage(file, token));
+          }
+          const updated = await fetch('/api/my/products/' + product.id, {
+            method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          const payload = await updated.json();
+          if (!updated.ok) throw new Error(payload.message || 'Unable to update listing.');
+          document.getElementById('seller-product-feedback').textContent = payload.message;
+          await loadSellerProducts(token);
+        } catch (error) {
+          document.getElementById('seller-product-feedback').textContent = error.message;
+        } finally { save.disabled = false; }
       });
-      row.append(name, document.createTextNode(' — '), state, document.createTextNode(' '), remove);
-      target.appendChild(row);
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('Deactivate this listing?')) return;
+        const removed = await fetch('/api/my/products/' + product.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+        if (removed.ok) await loadSellerProducts(token);
+      });
+      card.append(heading, state, note, form);
+      target.appendChild(card);
     });
     if (!(result.products || []).length) target.textContent = 'You have not created any listings yet.';
   } catch (error) { target.textContent = error.message; }
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Unable to read selected image.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadSellerImage(file, token) {
+  const image = await readFileAsDataUrl(file);
+  const response = await fetch('/api/my/products/images', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image })
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || 'Image upload failed.');
+  return result.url;
 }
 
 async function createSellerProduct(event, token) {
   event.preventDefault();
   const form = event.currentTarget;
   const feedback = document.getElementById('seller-product-feedback');
+  const submit = form.querySelector('button[type="submit"]');
   const data = Object.fromEntries(new FormData(form).entries());
+  const files = Array.from(document.getElementById('seller-product-images').files || []);
+  if (files.length > 5) { feedback.textContent = 'Choose no more than five images.'; return; }
   data.price = Number(data.price);
   data.inventoryCount = Number(data.inventoryCount);
+  delete data.images;
+  submit.disabled = true;
   try {
+    data.imageUrls = [];
+    for (const file of files) data.imageUrls.push(await uploadSellerImage(file, token));
     const response = await fetch('/api/my/products', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -92,4 +181,53 @@ async function createSellerProduct(event, token) {
     form.reset();
     await loadSellerProducts(token);
   } catch (error) { feedback.textContent = error.message; }
+  finally { submit.disabled = false; }
+}
+
+async function loadDashboardNotifications(token) {
+  const response = await fetch('/api/notifications?limit=20', { headers: { Authorization: 'Bearer ' + token } });
+  const result = response.ok ? await response.json() : { notifications: [], unreadCount: 0 };
+  renderDashboardNotifications(result, token);
+}
+function renderDashboardNotifications(notifications, token) {
+  const notificationTarget = document.getElementById('dashboard-notifications');
+  if (!notificationTarget) return;
+  notificationTarget.textContent = '';
+  const notificationHeader = document.createElement('p');
+  notificationHeader.textContent = 'Unread notifications: ' + Number(notifications.unreadCount || 0);
+  notificationTarget.appendChild(notificationHeader);
+  const markAll = document.createElement('button');
+  markAll.type = 'button';
+  markAll.className = 'btn-secondary';
+  markAll.textContent = 'Mark all as read';
+  markAll.disabled = !notifications.unreadCount;
+  markAll.addEventListener('click', async () => {
+    const response = await fetch('/api/notifications/read-all', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+    if (response.ok) await loadDashboardNotifications(token);
+  });
+  notificationTarget.appendChild(markAll);
+  (notifications.notifications || []).forEach(item => {
+    const entry = document.createElement('article');
+    entry.className = 'review-item';
+    const title = document.createElement('strong');
+    title.textContent = item.title || 'Notification';
+    const body = document.createElement('p');
+    body.textContent = item.body || '';
+    const date = document.createElement('small');
+    date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleString() : '';
+    entry.append(title, body, date);
+    if (!item.isRead) {
+      const read = document.createElement('button');
+      read.type = 'button';
+      read.className = 'btn-secondary';
+      read.textContent = 'Mark read';
+      read.addEventListener('click', async () => {
+        const response = await fetch('/api/notifications/' + item.id + '/read', { method: 'PATCH', headers: { Authorization: 'Bearer ' + token } });
+        if (response.ok) await loadDashboardNotifications(token);
+      });
+      entry.appendChild(read);
+    }
+    notificationTarget.appendChild(entry);
+  });
+  if (!(notifications.notifications || []).length) notificationTarget.append('No notifications yet.');
 }
