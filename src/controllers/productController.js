@@ -37,11 +37,13 @@ async function listProducts(req, res) {
     const offset = (pageNum - 1) * perPage;
 
     // Build where clause
-    // Public marketplace responses must never expose drafts, inactive listings, or listings from disabled accounts.\n    const where = { isActive: true, isApproved: true };
+    // Public marketplace responses must never expose drafts or inactive listings.
+    const where = { isActive: true, isApproved: true };
 
     // Filter by category
     if (categoryId) {
-      where.categoryId = categoryId;
+      const parsedCategoryId = Number(categoryId);
+      if (Number.isInteger(parsedCategoryId) && parsedCategoryId > 0) where.categoryId = parsedCategoryId;
     }
 
     // Filter by price
@@ -67,6 +69,8 @@ async function listProducts(req, res) {
       {
         model: User,
         as: 'seller',
+        where: { isActive: true },
+        required: true,
         include: [
           {
             model: Denomination,
@@ -231,7 +235,8 @@ async function renderMarketplace(req, res, next) {
     const perPage = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const offset = (pageNum - 1) * perPage;
 
-    // Only approved listings from active sellers are visible to marketplace visitors.\n    const where = { isActive: true, isApproved: true };
+    // Only approved listings from active sellers are visible to marketplace visitors.
+    const where = { isActive: true, isApproved: true };
 
     if (q) {
       where[Op.or] = [
@@ -257,6 +262,8 @@ async function renderMarketplace(req, res, next) {
       {
         model: User,
         as: 'seller',
+        where: { isActive: true },
+        required: true,
         include: [{ model: Denomination, as: 'denomination' }]
       },
       { model: Category, as: 'category' }
