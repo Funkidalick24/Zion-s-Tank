@@ -1,5 +1,9 @@
 // Admin dashboard functionality
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character]));
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize auth state from storage before role checks.
     // app.js also does this, but admin.js can run its DOMContentLoaded handler first.
@@ -91,13 +95,13 @@ function displayUsers(users) {
     usersList.innerHTML = users.map(user => `
         <div class="admin-user-card">
             <div class="user-info">
-                <h4>${user.firstName} ${user.lastName}</h4>
-                <p><strong>Email:</strong> ${user.email}</p>
-                <p><strong>Role:</strong> ${user.role}</p>
+                <h4>${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}</h4>
+                <p><strong>Email:</strong> ${escapeHtml(user.email)}</p>
+                <p><strong>Role:</strong> ${escapeHtml(user.role)}</p>
                 <p><strong>Status:</strong> ${user.isActive ? 'Active' : 'Inactive'}</p>
                 <p><strong>Verified:</strong> ${user.isVerified ? 'Yes' : 'No'}</p>
-                ${user.businessName ? `<p><strong>Business:</strong> ${user.businessName}</p>` : ''}
-                ${user.denomination ? `<p><strong>Denomination:</strong> ${user.denomination.name}</p>` : ''}
+                ${user.businessName ? `<p><strong>Business:</strong> ${escapeHtml(user.businessName)}</p>` : ''}
+                ${user.denomination ? `<p><strong>Denomination:</strong> ${escapeHtml(user.denomination.name)}</p>` : ''}
                 <p><strong>Joined:</strong> ${new Date(user.createdAt).toLocaleDateString()}</p>
             </div>
             <div class="user-actions">
