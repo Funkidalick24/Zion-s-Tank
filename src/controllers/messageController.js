@@ -1,5 +1,5 @@
 // Messaging controllers (conversations, messages, read-status, notifications)
-const { Conversation, Message, User } = require('../models');
+const { Conversation, Message, User, Notification } = require('../models');
 const { Op } = require('sequelize');
 const { createNotification } = require('../utils/notifications');
 
@@ -132,6 +132,9 @@ async function getConversationMessages(req, res) {
         await msg.update({ isRead: true });
       }
     }
+    await Notification.update({ isRead: true, readAt: new Date() }, {
+      where: { userId: currentUserId, type: 'message', resourceType: 'conversation', resourceId: Number(conversationId), isRead: false }
+    });
 
     return res.status(200).json({
       success: true,
@@ -229,6 +232,9 @@ async function markConversationRead(req, res) {
         }
       }
     );
+    await Notification.update({ isRead: true, readAt: new Date() }, {
+      where: { userId: currentUserId, type: 'message', resourceType: 'conversation', resourceId: Number(conversationId), isRead: false }
+    });
 
     return res.status(200).json({ success: true, updated: updatedCount });
   } catch (err) {
