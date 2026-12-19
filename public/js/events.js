@@ -1,3 +1,7 @@
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character]));
+}
+
 // Events page JavaScript functionality
 let currentEventsView = 'list';
 let currentEvents = [];
@@ -125,13 +129,13 @@ function renderEvents(events) {
     eventsList.innerHTML = events.map(event => `
         <div class="event-card showcase-card">
             <div class="event-card-top">
-                <h4 class="card-title">${event.title}</h4>
+                <h4 class="card-title">${escapeHtml(event.title)}</h4>
                 <span class="pill pill-verified">
-                    ${event.eventType}
+                    ${escapeHtml(event.eventType)}
                 </span>
             </div>
 
-            <p class="card-copy">${event.description.substring(0, 150)}${event.description.length > 150 ? '...' : ''}</p>
+            <p class="card-copy">${escapeHtml(event.description.substring(0, 150))}${event.description.length > 150 ? '...' : ''}</p>
 
             <div class="event-meta-grid">
                 <div class="meta-item">
@@ -145,7 +149,7 @@ function renderEvents(events) {
             </div>
 
             <div class="event-location">
-                ${event.location ? `<span class="meta-item"><i class="fas fa-map-marker-alt"></i>${event.location}</span>` : ''}
+                ${event.location ? `<span class="meta-item"><i class="fas fa-map-marker-alt"></i>${escapeHtml(event.location)}</span>` : ''}
                 ${event.virtualLink ? `<span class="meta-item"><i class="fas fa-video"></i>Virtual Event</span>` : ''}
             </div>
 
@@ -160,7 +164,7 @@ function renderEvents(events) {
             </div>
 
             <div class="card-meta">
-                Created by: ${event.creator.firstName} ${event.creator.lastName}
+                Created by: ${escapeHtml(event.creator.firstName)} ${escapeHtml(event.creator.lastName)}
             </div>
         </div>
     `).join('');
@@ -227,23 +231,23 @@ function showEventModal(event, userAttendance) {
     }
 
     details.innerHTML = `
-        <h2>${event.title}</h2>
+        <h2>${escapeHtml(event.title)}</h2>
         <div class="event-detail-grid">
             <div>
                 <h3 class="event-detail-heading">Event Details</h3>
                 <p><strong>Date:</strong> ${formatDate(event.eventDate)}</p>
                 <p><strong>Time:</strong> ${formatTime(event.startTime)} - ${formatTime(event.endTime)}</p>
-                <p><strong>Type:</strong> ${event.eventType}</p>
+                <p><strong>Type:</strong> ${escapeHtml(event.eventType)}</p>
                 <p><strong>Attendees:</strong> ${event.currentAttendees}${event.maxAttendees ? ` / ${event.maxAttendees}` : ''}</p>
-                ${event.location ? `<p><strong>Location:</strong> ${event.location}</p>` : ''}
-                ${event.virtualLink ? `<p><strong>Virtual Link:</strong> <a href="${event.virtualLink}" target="_blank">${event.virtualLink}</a></p>` : ''}
+                ${event.location ? `<p><strong>Location:</strong> ${escapeHtml(event.location)}</p>` : ''}
+                ${event.virtualLink ? `<p><strong>Virtual Link:</strong> <a href="${escapeHtml(event.virtualLink)}" target="_blank">${escapeHtml(event.virtualLink)}</a></p>` : ''}
             </div>
             <div>
                 <h3 class="event-detail-heading">Description</h3>
                 <p class="card-copy">${event.description}</p>
                 <p class="card-meta">
-                    <strong>Organized by:</strong> ${event.creator.firstName} ${event.creator.lastName}
-                    ${event.creator.businessName ? `(${event.creator.businessName})` : ''}
+                    <strong>Organized by:</strong> ${escapeHtml(event.creator.firstName)} ${escapeHtml(event.creator.lastName)}
+                    ${event.creator.businessName ? `(${escapeHtml(event.creator.businessName)})` : ''}
                 </p>
             </div>
         </div>
@@ -387,9 +391,9 @@ function showMyEventsModal(events) {
         eventsHtml = events.map(event => `
             <div class="event-card showcase-card compact-card">
                 <div class="event-card-top">
-                    <h4 class="card-title">${event.title}</h4>
+                    <h4 class="card-title">${escapeHtml(event.title)}</h4>
                     <span class="pill pill-verified">
-                        ${event.eventType}
+                        ${escapeHtml(event.eventType)}
                     </span>
                 </div>
                 <p class="card-meta">${formatDate(event.eventDate)} at ${formatTime(event.startTime)}</p>
@@ -498,7 +502,7 @@ if (editEventForm) {
                     loadEvents();
                 }, 1000);
             } else {
-                document.getElementById('edit-event-message').innerHTML = `<div class="message error">${result.message || 'Failed to update event.'}</div>`;
+                document.getElementById('edit-event-message').innerHTML = `<div class="message error">${escapeHtml(result.message || 'Failed to update event.')}</div>`;
             }
         } catch (error) {
             document.getElementById('edit-event-message').innerHTML = '<div class="message error">Network error. Please try again.</div>';
@@ -564,7 +568,7 @@ function showNotification(message, type = 'info') {
     notification.innerHTML = `
         <div class="notification-content">
             <i class="fas ${getNotificationIcon(type)}"></i>
-            <span>${message}</span>
+            <span>${escapeHtml(message)}</span>
             <button class="notification-close" onclick="this.parentElement.parentElement.remove()">&times;</button>
         </div>
     `;
