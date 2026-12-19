@@ -106,6 +106,25 @@ app.get('/register-step3', optionalAuthenticate, (req, res) => res.render('regis
 app.get('/register-step4', optionalAuthenticate, (req, res) => res.render('register-step4', { title: 'Register - Step 4', user: req.user }));
 app.get('/signup', optionalAuthenticate, (req, res) => res.render('register-step1', { title: 'Register - Step 1', user: req.user }));
 app.get('/profile', optionalAuthenticate, (req, res) => res.render('profile', { title: 'Profile', user: req.user }));
+app.get('/dashboard', optionalAuthenticate, (req, res) => res.render('dashboard', { title: 'Member Dashboard', user: req.user }));
+app.get('/business/:userId', optionalAuthenticate, async (req, res) => {
+  try {
+    const { User, Product, Denomination } = require('./models');
+    const businessId = Number(req.params.userId);
+    if (!Number.isInteger(businessId) || businessId <= 0) return res.status(404).render('error', { title: 'Business not found', user: req.user, message: 'The requested business could not be found.' });
+    const business = await User.findOne({
+      where: { id: businessId, isActive: true },
+      attributes: ['id', 'firstName', 'lastName', 'businessName', 'businessDescription', 'profileImageUrl', 'phoneNumber', 'address', 'isVerified', 'trustScore', 'createdAt', 'role'],
+      include: [{ model: Denomination, as: 'denomination', attributes: ['id', 'name'] }]
+    });
+    if (!business || !business.businessName) return res.status(404).render('error', { title: 'Business not found', user: req.user, message: 'The requested business could not be found.' });
+    const products = await Product.findAll({ where: { sellerId: businessId, isActive: true, isApproved: true }, order: [['createdAt', 'DESC']], limit: 24 });
+    return res.render('business', { title: business.businessName, user: req.user, business, products });
+  } catch (error) {
+    console.error('Business page error:', error);
+    return res.status(500).render('error', { title: 'Unable to load business', user: req.user, message: 'Please try again later.' });
+  }
+});
 app.get('/admin', optionalAuthenticate, (req, res) => res.render('admin', { title: 'Admin', user: req.user }));
 app.get('/offline', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'offline.html')));
 
