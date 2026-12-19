@@ -68,6 +68,7 @@ function generateToken(user, sessionInfo = {}) {
     id: user.id,
     email: user.email,
     role: user.role,
+    tokenVersion: Number(user.tokenVersion || 0),
     sessionId: sessionId,
     type: 'session',
     // Session metadata
