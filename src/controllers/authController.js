@@ -15,15 +15,21 @@ async function register(req, res) {
       password,
       firstName,
       lastName,
-      denominationId,
-      role
+      denominationId
     } = req.body;
-    console.log('Extracted body:', { email, firstName, lastName, denominationId, role });
+    const requestedRole = req.body.role || 'buyer';
+    if (!['buyer', 'seller', 'both'].includes(requestedRole)) {
+      return res.status(400).json({ success: false, message: 'Invalid registration role.' });
+    }
+    if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || password.length < 10 || password.length > 128 || typeof firstName !== 'string' || !firstName.trim() || firstName.length > 80 || typeof lastName !== 'string' || !lastName.trim() || lastName.length > 80) {
+      return res.status(400).json({ success: false, message: 'Provide a valid email, a password of at least 10 characters, and first and last names of 80 characters or fewer.' });
+    }
+    
 
     // Check if user already exists
-    console.log('Checking if user exists with email:', email);
+    
     const existingUser = await User.findOne({ where: { email } });
-    console.log('Existing user check result:', existingUser ? 'User exists' : 'User does not exist');
+    
 
     if (existingUser) {
       return res.status(400).json({
@@ -34,9 +40,9 @@ async function register(req, res) {
 
     // Validate denomination if provided
     if (denominationId) {
-      console.log('Validating denomination ID:', denominationId);
+      
       const denomination = await Denomination.findByPk(denominationId);
-      console.log('Denomination validation result:', denomination ? 'Valid' : 'Invalid');
+      
 
       if (!denomination) {
         return res.status(400).json({
@@ -47,18 +53,9 @@ async function register(req, res) {
     }
 
     // Hash password
-    console.log('Hashing password');
     const hashedPassword = await hashPassword(password);
-    console.log('Password hashed successfully');
 
     // Create user
-    console.log('Creating user with data:', {
-      email,
-      firstName,
-      lastName,
-      denominationId: denominationId || null,
-      role: role || 'buyer'
-    });
     const user = await User.create({
       email,
       passwordHash: hashedPassword,
@@ -67,7 +64,6 @@ async function register(req, res) {
       denominationId: denominationId || null,
       role: role || 'buyer'
     });
-    console.log('User created successfully with ID:', user.id);
 
     // Generate enhanced JWT token with session metadata
     const sessionInfo = {
@@ -75,7 +71,6 @@ async function register(req, res) {
       ip: req.ip || req.connection.remoteAddress || 'unknown'
     };
     const token = generateToken(user, sessionInfo);
-    console.log('Token generated successfully');
 
     // Return user data without password hash
     const userData = {
@@ -89,7 +84,6 @@ async function register(req, res) {
       trustScore: user.trustScore
     };
 
-    console.log('Registration completed successfully');
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
@@ -98,7 +92,6 @@ async function register(req, res) {
     });
   } catch (error) {
     console.error('Registration error:', error);
-    console.error('Error stack:', error.stack);
     res.status(500).json({
       success: false,
       message: 'Server error during registration'
