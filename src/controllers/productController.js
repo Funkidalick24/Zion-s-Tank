@@ -53,15 +53,8 @@ async function listProducts(req, res) {
       if (maxPrice) where.price[Op.lte] = Number(maxPrice);
     }
 
-    // Filter by active
-    if (active === 'true' || active === 'false') {
-      where.isActive = active === 'true';
-    }
-
-    // Filter by approved
-    if (approved === 'true' || approved === 'false') {
-      where.isApproved = approved === 'true';
-    }
+    // Public endpoints intentionally ignore client-supplied active/approved flags.
+    // Visibility is controlled by moderation and seller account status, never by query parameters.
 
     // Filter by q (search)
     if (q) {
@@ -250,17 +243,9 @@ async function renderMarketplace(req, res, next) {
     }
 
     if (category) {
-      // Map frontend categories to database
-      const categoryMapping = {
-        'technology': 1, // Assuming IDs, but better to query by name
-        'equipment': 2,
-        'professional': 3,
-        'office': 4,
-        'retail': 5,
-        'other': 6
-      };
-      if (categoryMapping[category]) {
-        where.categoryId = categoryMapping[category];
+      const categoryId = Number(category);
+      if (Number.isInteger(categoryId) && categoryId > 0) {
+        where.categoryId = categoryId;
       }
     }
 
