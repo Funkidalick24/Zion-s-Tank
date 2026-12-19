@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Load initial data
     loadUsers();
     loadDenominations();
+    loadAdminOverview();
 
     // Setup form handlers
     setupFormHandlers();
@@ -59,6 +60,31 @@ function showTab(tabName) {
         loadDenominations();
     } else if (tabName === 'verification') {
         loadVerificationQueue();
+    }
+}
+
+
+async function loadAdminOverview() {
+    const target = document.getElementById('admin-overview');
+    if (!target) return;
+    try {
+        const response = await fetch('/api/admin/overview', { headers: { Authorization: `Bearer ${authToken}` } });
+        if (!response.ok) throw new Error('Unable to load overview');
+        const result = await response.json();
+        const overview = result.overview || {};
+        target.textContent = '';
+        [['Members', overview.totalMembers], ['Active members', overview.activeMembers], ['Verified members', overview.verifiedMembers], ['Products awaiting approval', overview.pendingProducts], ['Verifications pending', overview.pendingVerifications], ['Upcoming events', overview.upcomingEvents]].forEach(([label, value]) => {
+            const card = document.createElement('div');
+            card.className = 'showcase-card';
+            const heading = document.createElement('h3');
+            heading.textContent = String(value ?? 0);
+            const caption = document.createElement('p');
+            caption.textContent = label;
+            card.append(heading, caption);
+            target.appendChild(card);
+        });
+    } catch (error) {
+        target.textContent = 'Analytics are temporarily unavailable.';
     }
 }
 
