@@ -416,6 +416,32 @@ async function deleteMyProduct(req, res) {
   }
 }
 
+async function uploadProductImage(req, res) {
+  try {
+    const { image } = req.body || {};
+    if (typeof image !== 'string') return res.status(400).json({ success: false, message: 'Image data is required.' });
+    const match = image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ success: false, message: 'Only PNG, JPEG and WebP images are accepted.' });
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) return res.status(413).json({ success: false, message: 'Images must be 5 MB or smaller.' });
+    const signatures = {
+      png: buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])),
+      jpeg: buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+      webp: buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP'
+    };
+    if (!signatures[match[1]]) return res.status(400).json({ success: false, message: 'The uploaded file does not match its declared image type.' });
+    const extension = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const directory = path.join(__dirname, '..', '..', 'public', 'uploads', 'products');
+    await fs.mkdir(directory, { recursive: true });
+    const filename = crypto.randomUUID() + '.' + extension;
+    await fs.writeFile(path.join(directory, filename), buffer, { flag: 'wx', mode: 0o644 });
+    return res.status(201).json({ success: true, url: '/uploads/products/' + filename });
+  } catch (error) {
+    console.error('uploadProductImage error:', error);
+    return res.status(500).json({ success: false, message: 'Unable to upload image.' });
+  }
+}
+
 module.exports = {
   uploadProductImage,
   listProducts,
