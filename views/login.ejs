@@ -6,10 +6,10 @@
                         <h2 class="registration-title">Login to Your Account</h2>
                     </div>
 
-                    <div id="login-message"></div>
+                    <div id="page-login-message"></div>
 
                     <div class="form-section">
-                        <form id="login-form">
+                        <form id="page-login-form">
                             <div class="form-group">
                                 <label for="email">Email Address</label>
                                 <input type="email" id="email" name="email" required placeholder="Enter your email">
@@ -35,7 +35,7 @@
         </section>
 <script>
         // Handle login form submission
-        document.getElementById('login-form').addEventListener('submit', async function(e) {
+        document.getElementById('page-login-form').addEventListener('submit', async function(e) {
             e.preventDefault();
 
             const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -65,7 +65,7 @@
                     localStorage.setItem('authToken', result.token);
                     localStorage.setItem('currentUser', JSON.stringify(result.user));
 
-                    showMessage('login-message', 'Login successful! Redirecting...', 'success');
+                    showMessage('page-login-message', 'Login successful! Redirecting...', 'success');
                     setTimeout(() => {
                         window.location.href = '/profile';
                     }, 1000);
