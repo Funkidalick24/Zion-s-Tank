@@ -39,17 +39,30 @@ app.use(helmet({
     }
   }
 })); // Security headers
-const configuredOrigins = (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean);
-const developmentOrigins = process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000'];
-const allowedOrigins = [...new Set([...developmentOrigins, ...configuredOrigins])];
-app.use(cors({
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean);
+const corsOptions = {
   origin(origin, callback) {
-    // Same-origin requests are allowed; cross-origin frontends must be configured explicitly.
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error('Origin is not allowed by CORS'));
   },
   credentials: false
-})); // Same-origin by default; explicitly allow configured frontends only.
+};
+app.use((req, res, next) => {
+  const origin = req.get('Origin');
+  if (!origin) return next();
+
+  // Same-origin requests do not need CORS headers and must not be rejected by CORS.
+  try {
+    const parsedOrigin = new URL(origin);
+    const forwardedProto = (req.get('x-forwarded-proto') || '').split(',')[0].trim();
+    const requestProtocol = req.secure || forwardedProto === 'https' ? 'https:' : 'http:';
+    if (parsedOrigin.host === req.get('host') && parsedOrigin.protocol === requestProtocol) return next();
+  } catch (_) {
+    // Let the CORS middleware reject malformed or unconfigured origins.
+  }
+
+  return cors(corsOptions)(req, res, next);
+}); // Same-origin requests pass through; separate frontends must be listed in CORS_ORIGINS.
 app.use(express.json({ limit: '8mb' })); // Includes bounded base64 product image uploads
 app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 1000 })); // Parse URL-encoded bodies
 
