@@ -296,8 +296,11 @@ function setupProfileFormHandlers() {
 
                 const result = await response.json();
                 if (result.success) {
-                    showNotification('Password changed successfully', 'success');
-                    this.reset(); // Clear the form
+                    showNotification('Password changed. Please sign in again.', 'success');
+                    this.reset();
+                    localStorage.removeItem('authToken');
+                    localStorage.removeItem('currentUser');
+                    setTimeout(() => { window.location.href = '/login'; }, 900);
                 } else {
                     showMessage('change-password-form', result.message || 'Failed to change password', 'error');
                 }
