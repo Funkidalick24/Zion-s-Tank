@@ -17,13 +17,14 @@ async function register(req, res) {
       lastName,
       denominationId
     } = req.body;
-    const validation = validateRegistrationInput({ email, password, firstName, lastName, role: req.body.role });
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const validation = validateRegistrationInput({ email: normalizedEmail, password, firstName, lastName, role: req.body.role });
     if (!validation.valid) return res.status(400).json({ success: false, message: validation.message });
     const requestedRole = validation.role;
 
     // Check if user already exists
     
-    const existingUser = await User.findOne({ where: { email } });
+    const existingUser = await User.findOne({ where: { email: normalizedEmail } });
     
 
     if (existingUser) {
@@ -52,7 +53,7 @@ async function register(req, res) {
 
     // Create user
     const user = await User.create({
-      email,
+      email: normalizedEmail,
       passwordHash: hashedPassword,
       firstName,
       lastName,
@@ -101,10 +102,14 @@ async function register(req, res) {
  */
 async function login(req, res) {
   try {
-    const { email, password } = req.body;
-    
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !password) {
+      return res.status(400).json({ success: false, message: 'Email and password are required.' });
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Check if user exists
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email: normalizedEmail } });
 
     if (!user) {
       return res.status(400).json({ success: false, message: 'Invalid credentials' });
@@ -310,6 +315,8 @@ async function changePassword(req, res) {
 
     // Get user with password hash
     const user = await User.findByPk(userId);
+
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
     // Verify current password
     const isCurrentPasswordValid = await comparePassword(currentPassword, user.passwordHash);
