@@ -27,13 +27,19 @@ async function runMigrations() {
     // rather than replaying CREATE TABLE statements against live data.
     if (appliedNames.size === 0) {
       tables = await queryInterface.showAllTables();
-      const requiredLegacyTables = ['users', 'denominations', 'products', 'messages', 'user_verifications', 'conversations', 'events'];
-      if (requiredLegacyTables.every(table => tables.includes(table))) {
+      const requiredLegacyTables = ['denominations', 'users', 'categories', 'products', 'trust_ratings', 'transactions', 'messages', 'user_verifications', 'conversations', 'events', 'event_attendees'];
+      const hasLegacyTables = requiredLegacyTables.some(table => tables.includes(table));
+      if (hasLegacyTables) {
+        const missingTables = requiredLegacyTables.filter(table => !tables.includes(table));
+        if (missingTables.length) {
+          throw new Error('Existing database has a partial legacy schema. Missing tables: ' + missingTables.join(', ') + '. Historical migrations were not replayed to avoid modifying or duplicating existing data. Reconcile the schema with a backup before retrying.');
+        }
+
         const legacy = files.filter(file => Number(file.slice(0, 3)) <= 14);
         if (legacy.length) {
           await queryInterface.bulkInsert('SequelizeMeta', legacy.map(name => ({ name })));
           legacy.forEach(name => appliedNames.add(name));
-          console.log('Existing database detected; historical migrations recorded as baseline.');
+          console.log('Complete existing database detected; historical migrations recorded as baseline.');
         }
       }
     }
