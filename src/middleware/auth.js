@@ -162,7 +162,7 @@ async function optionalAuthenticate(req, res, next) {
       attributes: { exclude: ['passwordHash'] }
     });
 
-    if (user && user.isActive) {
+    if (user && user.isActive && Number(decoded.tokenVersion || 0) === Number(user.tokenVersion || 0)) {
       req.user = user;
       req.session = {
         sessionId: decoded.sessionId,
