@@ -258,13 +258,16 @@ function displayMessages(conversations) {
     }
 
     conversations.forEach(conversation => {
-        const otherUserId = Number(conversation.userOneId) === Number(currentUser?.id)
-            ? conversation.userTwoId
-            : conversation.userOneId;
+        const otherUser = Number(conversation.userOneId) === Number(currentUser?.id)
+            ? conversation.userTwo
+            : conversation.userOne;
+        const otherUserName = otherUser
+            ? (otherUser.businessName || `${otherUser.firstName || ''} ${otherUser.lastName || ''}`.trim())
+            : `Member #${Number(Number(conversation.userOneId) === Number(currentUser?.id) ? conversation.userTwoId : conversation.userOneId)}`;
         const item = document.createElement('div');
         item.className = 'message-item';
         item.innerHTML = `
-            <strong>Conversation with member #${Number(otherUserId)}</strong>
+            <strong>${escapeHtml(otherUserName || 'Member')}</strong>
             <small>${Number(conversation.unreadCount || 0)} unread message(s)</small>
         `;
         item.addEventListener('click', () => openMessageThread(conversation.id));
