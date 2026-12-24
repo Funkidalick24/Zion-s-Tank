@@ -143,7 +143,7 @@ async function getDirectory(req, res) {
   } catch (err) {
     console.error('getDirectory error:', err);
     console.error('Error stack:', err.stack);
-    res.status(500).json({ success: false, message: 'Server error retrieving directory', error: err.message });
+    res.status(500).json({ success: false, message: 'Server error retrieving directory' });
   }
 }
 
