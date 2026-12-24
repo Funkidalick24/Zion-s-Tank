@@ -16,10 +16,10 @@
 
                     <!-- Profile Navigation Tabs -->
                     <div class="admin-tabs">
-                        <button class="admin-tab active" onclick="showProfileTab('view')">View Profile</button>
-                        <button class="admin-tab" onclick="showProfileTab('edit')">Edit Profile</button>
-                        <button class="admin-tab" onclick="showProfileTab('security')">Security</button>
-                        <button class="admin-tab is-hidden-inline" id="verification-tab-btn" onclick="showProfileTab('verification')">Verification</button>
+                        <button class="admin-tab active" onclick="showProfileTab('view', this)">View Profile</button>
+                        <button class="admin-tab" onclick="showProfileTab('edit', this)">Edit Profile</button>
+                        <button class="admin-tab" onclick="showProfileTab('security', this)">Security</button>
+                        <button class="admin-tab is-hidden-inline" id="verification-tab-btn" onclick="showProfileTab('verification', this)">Verification</button>
                     </div>
 
                     <!-- View Profile Tab -->
@@ -91,11 +91,11 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="new-password">New Password *</label>
-                                    <input type="password" id="new-password" name="newPassword" required minlength="6">
+                                    <input type="password" id="new-password" name="newPassword" required minlength="10" maxlength="128">
                                 </div>
                                 <div class="form-group">
                                     <label for="confirm-password">Confirm New Password *</label>
-                                    <input type="password" id="confirm-password" name="confirmPassword" required minlength="6">
+                                    <input type="password" id="confirm-password" name="confirmPassword" required minlength="10" maxlength="128">
                                 </div>
                                 <div class="registration-buttons">
                                     <button type="submit" class="btn-primary">Change Password</button>
