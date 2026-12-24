@@ -11,7 +11,7 @@ const { createNotification } = require('../utils/notifications');
 async function getUsers(req, res) {
   try {
     const users = await User.findAll({
-      attributes: { exclude: ['passwordHash'] },
+      attributes: ['id', 'email', 'firstName', 'lastName', 'denominationId', 'role', 'phoneNumber', 'address', 'businessName', 'businessDescription', 'profileImageUrl', 'isVerified', 'isActive', 'trustScore', 'createdAt', 'lastLogin'],
       include: [{
         model: Denomination,
         as: 'denomination',
@@ -130,7 +130,11 @@ async function updateUserStatus(req, res) {
     }
     const target = await User.findByPk(targetId);
     if (!target) return res.status(404).json({ success: false, message: 'User not found' });
-    await target.update({ isActive });
+    await target.update({
+      isActive,
+      // Revoke previously issued tokens so reactivation cannot revive old sessions.
+      tokenVersion: Number(target.tokenVersion || 0) + 1
+    });
 
     res.status(200).json({
       success: true,
@@ -176,10 +180,14 @@ async function getDenominations(req, res) {
  */
 async function createDenomination(req, res) {
   try {
-    const { name, description } = req.body;
+    const { name, description } = req.body || {};
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 120 || (description !== undefined && (typeof description !== 'string' || description.length > 1000))) {
+      return res.status(400).json({ success: false, message: 'Provide a valid denomination name and description.' });
+    }
+    const normalizedName = name.trim();
 
     // Check if denomination already exists
-    const existingDenomination = await Denomination.findOne({ where: { name } });
+    const existingDenomination = await Denomination.findOne({ where: { name: normalizedName } });
     if (existingDenomination) {
       return res.status(400).json({
         success: false,
@@ -188,8 +196,8 @@ async function createDenomination(req, res) {
     }
 
     const denomination = await Denomination.create({
-      name,
-      description: description || ''
+      name: normalizedName,
+      description: description ? description.trim() : ''
     });
 
     res.status(201).json({
