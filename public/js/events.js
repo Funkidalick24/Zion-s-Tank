@@ -61,9 +61,14 @@ function setupEventListeners() {
 // Load events from API
 async function loadEvents() {
     try {
-        const searchQuery = document.getElementById('search-input').value;
-        const eventType = document.getElementById('event-type-filter').value;
-        const dateFilter = document.getElementById('date-filter').value;
+        // Filters are optional because this script is also loaded by shared layouts.
+        // Missing controls should behave like empty filters, not prevent events loading.
+        const searchInput = document.getElementById('search-input');
+        const eventTypeInput = document.getElementById('event-type-filter');
+        const dateFilterInput = document.getElementById('date-filter');
+        const searchQuery = searchInput?.value?.trim() || '';
+        const eventType = eventTypeInput?.value || '';
+        const dateFilter = dateFilterInput?.value || '';
 
         let url = '/api/events?';
         const params = new URLSearchParams();
@@ -100,9 +105,10 @@ async function loadEvents() {
         const response = await fetch(url);
         const data = await response.json();
 
-        if (data.success) {
+        if (data.success && Array.isArray(data.events)) {
             currentEvents = data.events;
-            renderEvents(data.events);
+            window.currentEvents = currentEvents;
+            renderEvents(currentEvents);
         } else {
             showError('Failed to load events');
         }
@@ -115,8 +121,10 @@ async function loadEvents() {
 // Render events in the list view
 function renderEvents(events) {
     const eventsList = document.getElementById('events-list');
+    if (!eventsList) return;
 
-    if (events.length === 0) {
+    const safeEvents = Array.isArray(events) ? events : [];
+    if (safeEvents.length === 0) {
         eventsList.innerHTML = `
             <div class="empty-state">
                 <i class="fas fa-calendar-alt empty-icon"></i>
@@ -126,7 +134,7 @@ function renderEvents(events) {
         return;
     }
 
-    eventsList.innerHTML = events.map(event => `
+    eventsList.innerHTML = safeEvents.map(event => `
         <div class="event-card showcase-card">
             <div class="event-card-top">
                 <h4 class="card-title">${escapeHtml(event.title)}</h4>
