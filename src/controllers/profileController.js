@@ -155,7 +155,9 @@ async function getPublicProfile(req, res) {
     const userId = req.params.userId;
 
     // Get user without sensitive information
-    const user = await User.findByPk(userId, {
+    const user = await User.findOne({
+      where: { id: userId, isActive: true },
+      attributes: ['id', 'firstName', 'lastName', 'businessName', 'businessDescription', 'profileImageUrl', 'isVerified', 'trustScore', 'denominationId', 'createdAt'],
       include: [
         {
           model: Denomination,
