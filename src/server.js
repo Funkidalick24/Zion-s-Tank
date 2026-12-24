@@ -39,7 +39,9 @@ app.use(helmet({
     }
   }
 })); // Security headers
-const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean);
+const configuredOrigins = (process.env.CORS_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean);
+const developmentOrigins = process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+const allowedOrigins = [...new Set([...developmentOrigins, ...configuredOrigins])];
 app.use(cors({
   origin(origin, callback) {
     // Same-origin requests are allowed; cross-origin frontends must be configured explicitly.
