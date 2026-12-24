@@ -1,143 +1,137 @@
-<section id="home" class="hero">
-    <div class="container">
-        <h2>Empowering Business Through Trusted Connections</h2>
-        <p>Zion's Tank is dedicated to fostering growth, development, and prosperity through verified partnerships, exclusive networking opportunities, and advocacy for businesses.</p>
-        <div class="hero-actions">
-            <button class="cta-button" onclick="window.location.href='/register-step1'">Become a Member</button>
-            <button class="cta-button button-secondary" onclick="window.location.href='/login'">Member Login</button>
+<section id="home" class="home-hero">
+    <div class="container home-hero-grid">
+        <div class="home-hero-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> Zimbabwe's business community</span>
+            <h2>Good businesses grow <em>better together.</em></h2>
+            <p>Discover trusted local businesses, build meaningful partnerships and find products and services from a community that wants to see you thrive.</p>
+            <div class="hero-actions">
+                <a class="cta-button" href="/register-step1">Become a member <i class="fas fa-arrow-right"></i></a>
+                <a class="cta-button button-secondary" href="/directory">Explore the directory</a>
+            </div>
+            <div class="hero-proof">
+                <span><i class="fas fa-shield-alt"></i> Verified businesses</span>
+                <span><i class="fas fa-handshake"></i> Real connections</span>
+            </div>
+        </div>
+        <div class="home-hero-art" aria-label="Zion's Tank business community highlights">
+            <div class="hero-art-orbit orbit-one"></div>
+            <div class="hero-art-orbit orbit-two"></div>
+            <div class="hero-art-card hero-art-main">
+                <div class="hero-art-top"><span class="hero-art-icon"><i class="fas fa-store"></i></span><span class="hero-art-live">COMMUNITY</span></div>
+                <p class="hero-art-kicker">Built on trust</p>
+                <strong>Local ambition.<br>Shared success.</strong>
+                <div class="hero-art-bottom"><span>Discover</span><i class="fas fa-arrow-up-right-from-square"></i></div>
+            </div>
+            <div class="hero-float-card hero-float-top"><span class="float-icon"><i class="fas fa-check"></i></span><span><strong>Trust first</strong><small>Verified member profiles</small></span></div>
+            <div class="hero-float-card hero-float-bottom"><span class="float-icon float-icon-gold"><i class="fas fa-chart-line"></i></span><span><strong>Grow together</strong><small>Find your next opportunity</small></span></div>
+        </div>
+    </div>
+    <div class="hero-bottom-rule"></div>
+</section>
+
+<section class="home-pillars" aria-label="Community benefits">
+    <div class="container pillars-grid">
+        <article class="pillar-item"><span class="pillar-icon"><i class="fas fa-building"></i></span><div><h3>Discover businesses</h3><p>Find people and services you can trust.</p></div></article>
+        <article class="pillar-item"><span class="pillar-icon"><i class="fas fa-comments"></i></span><div><h3>Build connections</h3><p>Start conversations and partnerships.</p></div></article>
+        <article class="pillar-item"><span class="pillar-icon"><i class="fas fa-bag-shopping"></i></span><div><h3>Shop local</h3><p>Explore products from member businesses.</p></div></article>
+    </div>
+</section>
+
+<section id="about" class="section home-about-section">
+    <div class="container home-about-grid">
+        <div class="about-visual">
+            <div class="about-visual-panel">
+                <span class="about-visual-mark">ZT</span>
+                <span class="about-visual-caption">Stronger together</span>
+                <div class="about-visual-lines"><i></i><i></i><i></i></div>
+            </div>
+            <div class="about-visual-note"><i class="fas fa-quote-left"></i><span>Progress happens when we create room for one another to succeed.</span></div>
+        </div>
+        <div class="home-about-copy">
+            <span class="eyebrow">About Zion's Tank</span>
+            <h2>A community built to move business forward.</h2>
+            <p>Zion's Tank brings businesses and people together through trusted relationships, visibility and shared opportunity. We make it easier to find the right people, showcase what you offer and take your next step.</p>
+            <a class="text-link" href="/contact">Get to know us <i class="fas fa-arrow-right"></i></a>
+            <div class="about-values">
+                <div><span>01</span><strong>Trust</strong><small>Confidence in every connection.</small></div>
+                <div><span>02</span><strong>Collaboration</strong><small>Better outcomes, together.</small></div>
+                <div><span>03</span><strong>Opportunity</strong><small>More ways to grow.</small></div>
+            </div>
         </div>
     </div>
 </section>
 
-<section id="about" class="section">
+<section id="benefits" class="section home-showcase-section">
     <div class="container">
-        <h2>About Zion's Tank</h2>
-        <div class="value-grid">
-            <div class="value-card">
-                <i class="fas fa-bullseye value-icon"></i>
-                <h3>Our Mission</h3>
-                <p>To promote and protect the interests of businesses, fostering growth through collaboration, innovation, and advocacy.</p>
-            </div>
-            <div class="value-card">
-                <i class="fas fa-eye value-icon"></i>
-                <h3>Our Vision</h3>
-                <p>To be the leading voice for business, creating a thriving ecosystem where businesses prosper and communities flourish.</p>
-            </div>
-            <div class="value-card">
-                <i class="fas fa-handshake value-icon"></i>
-                <h3>Our Values</h3>
-                <p>Integrity, collaboration, innovation, and community commitment guide everything we do to support our members' success.</p>
-            </div>
+        <div class="section-heading-row">
+            <div><span class="eyebrow">Meet the community</span><h2>Businesses worth knowing.</h2><p>Get to know trusted members and the people behind the work.</p></div>
+            <a class="text-link heading-link" href="/directory">Explore directory <i class="fas fa-arrow-right"></i></a>
         </div>
-    </div>
-</section>
-
-<section id="benefits" class="section">
-    <div class="container">
-        <h2>Featured Members</h2>
-        <p>Meet some of our most trusted and verified business members.</p>
-        <div class="cards-grid cards-grid-sm">
-            <% featuredUsers.slice(0, 4).forEach(user => { %>
-            <div class="showcase-card align-center">
-                <% if (user.profileImageUrl) { %>
-                <img src="<%= user.profileImageUrl %>" alt="<%= user.businessName %>" class="avatar-lg">
-                <% } else { %>
-                <div class="avatar-lg avatar-fallback">
-                    <%= user.businessName ? user.businessName.charAt(0).toUpperCase() : '?' %>
+        <div class="home-card-track member-track">
+            <% featuredUsers.slice(0, 4).forEach((member, index) => { %>
+            <article class="home-member-card">
+                <a class="member-card-image" href="/business/<%= member.id %>">
+                    <% if (member.profileImageUrl) { %><img src="<%= member.profileImageUrl %>" alt="<%= member.businessName || 'Member business' %>" loading="lazy"><% } else { %><span class="member-image-fallback"><%= member.businessName ? member.businessName.charAt(0).toUpperCase() : 'Z' %></span><% } %>
+                    <span class="member-index">0<%= index + 1 %></span>
+                </a>
+                <div class="home-card-content">
+                    <span class="card-kicker"><i class="fas fa-circle-check"></i> Verified member</span>
+                    <h3><a href="/business/<%= member.id %>"><%= member.businessName || 'Community member' %></a></h3>
+                    <p><%= member.businessDescription ? member.businessDescription.substring(0, 105) + (member.businessDescription.length > 105 ? '…' : '') : 'Discover this member and learn more about the work they do.' %></p>
+                    <div class="home-card-foot"><span>Trust score <strong><%= member.trustScore || 0 %></strong></span><a href="/business/<%= member.id %>" aria-label="View <%= member.businessName || 'business' %>"><i class="fas fa-arrow-up-right-from-square"></i></a></div>
                 </div>
-                <% } %>
-                <h4 class="card-title"><%= user.businessName %></h4>
-                <% if (user.businessDescription) { %>
-                <p class="card-copy"><%= user.businessDescription.substring(0, 100) %>...</p>
-                <% } %>
-                <div class="pill-row center">
-                    <span class="pill pill-trust">Trust: <%= user.trustScore || 0 %></span>
-                </div>
-            </div>
+            </article>
             <% }) %>
-            <% if (featuredUsers.length === 0) { %>
-            <div class="empty-state">
-                <i class="fas fa-users empty-icon"></i>
-                <p>Featured members will appear here once the community grows.</p>
-            </div>
-            <% } %>
+            <% if (featuredUsers.length === 0) { %><div class="empty-state home-empty"><i class="fas fa-users empty-icon"></i><h3>Your business could be here.</h3><p>Join Zion's Tank and introduce your business to the community.</p><a class="text-link" href="/register-step1">Become a member <i class="fas fa-arrow-right"></i></a></div><% } %>
         </div>
     </div>
 </section>
 
-<section id="marketplace" class="section">
+<section id="marketplace" class="section home-products-section">
     <div class="container">
-        <h2>Featured Products</h2>
-        <p>Discover products and services from our trusted member businesses.</p>
-        <div class="cards-grid cards-grid-sm">
+        <div class="section-heading-row">
+            <div><span class="eyebrow">The marketplace</span><h2>Made here. Found here.</h2><p>Explore products and services offered by businesses in our community.</p></div>
+            <a class="text-link heading-link" href="/marketplace">Visit marketplace <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="home-card-track product-track">
             <% featuredProducts.slice(0, 4).forEach(product => { %>
-            <div class="showcase-card align-center">
-                <% if (product.imageUrl) { %>
-                <img src="<%= product.imageUrl %>" alt="<%= product.name %>" class="media-cover media-sm">
-                <% } else { %>
-                <div class="media-cover media-sm media-fallback">
-                    <i class="fas fa-box"></i>
-                </div>
-                <% } %>
-                <h4 class="card-title"><%= product.name %></h4>
-                <% if (product.description) { %>
-                <p class="card-copy"><%= product.description.substring(0, 80) %>...</p>
-                <% } %>
-                <div class="price-text">
-                    <%= product.price ? '$' + product.price : 'Price on request' %>
-                </div>
-            </div>
+            <article class="home-product-card">
+                <a class="product-card-image" href="/marketplace">
+                    <% if (product.imageUrl) { %><img src="<%= product.imageUrl %>" alt="<%= product.name %>" loading="lazy"><% } else { %><span class="product-image-fallback"><i class="fas fa-box-open"></i></span><% } %>
+                    <span class="product-image-tag">Member product</span>
+                </a>
+                <div class="home-card-content"><h3><a href="/marketplace"><%= product.name %></a></h3><p><%= product.description ? product.description.substring(0, 88) + (product.description.length > 88 ? '…' : '') : 'Discover more about this product in the marketplace.' %></p><div class="home-card-foot"><strong class="home-product-price"><%= product.price ? '$' + product.price : 'Price on request' %></strong><a href="/marketplace" aria-label="Explore marketplace"><i class="fas fa-arrow-right"></i></a></div></div>
+            </article>
             <% }) %>
-            <% if (featuredProducts.length === 0) { %>
-            <div class="empty-state">
-                <i class="fas fa-shopping-cart empty-icon"></i>
-                <p>Featured products will appear here as members list their items.</p>
-            </div>
-            <% } %>
+            <% if (featuredProducts.length === 0) { %><div class="empty-state home-empty"><i class="fas fa-bag-shopping empty-icon"></i><h3>Something good is coming.</h3><p>Member products will appear here as listings are approved.</p><a class="text-link" href="/marketplace">Explore marketplace <i class="fas fa-arrow-right"></i></a></div><% } %>
         </div>
     </div>
 </section>
 
-<section id="cta" class="section cta-band">
+<% const galleryItems = [...featuredProducts.filter(item => item.imageUrl).slice(0, 2).map(item => ({ image: item.imageUrl, label: item.name })), ...featuredUsers.filter(item => item.profileImageUrl).slice(0, 3).map(item => ({ image: item.profileImageUrl, label: item.businessName || 'Community member' }))].slice(0, 5); %>
+<% if (galleryItems.length > 0) { %>
+<section class="section home-gallery-section">
     <div class="container">
-        <h2>Ready to Join Our Business Community?</h2>
-        <p>Become a member today and unlock exclusive benefits, networking opportunities, and resources to grow your business.</p>
-        <div class="hero-actions">
-            <button class="cta-button" onclick="window.location.href='/register-step1'">Join Now</button>
-            <button class="cta-button button-accent-outline" onclick="window.location.href='/marketplace'">Explore Directory</button>
+        <div class="section-heading-centered"><span class="eyebrow">A closer look</span><h2>Our community, in focus.</h2><p>Discover the people and products that make our business community vibrant.</p></div>
+        <div class="home-gallery-grid">
+            <% galleryItems.forEach((item, index) => { %><a class="gallery-tile gallery-tile-<%= index + 1 %>" href="<%= index < 2 ? '/marketplace' : '/directory' %>"><img src="<%= item.image %>" alt="<%= item.label %>" loading="lazy"><span><%= item.label %></span></a><% }) %>
+        </div>
+    </div>
+</section>
+<% } %>
+
+<section id="events" class="section home-events-section">
+    <div class="container">
+        <div class="section-heading-row"><div><span class="eyebrow">Stay connected</span><h2>What's happening next.</h2><p>Make time for conversations, learning and new opportunities.</p></div><a class="text-link heading-link" href="/events">All events <i class="fas fa-arrow-right"></i></a></div>
+        <div class="home-events-grid">
+            <% upcomingEvents.slice(0, 3).forEach(event => { %>
+            <article class="home-event-card"><div class="event-date-block"><span><%= event.eventDate ? new Date(event.eventDate).toLocaleDateString('en', { month: 'short' }) : 'TBA' %></span><strong><%= event.eventDate ? new Date(event.eventDate).getDate() : '—' %></strong></div><div><h3><%= event.title %></h3><p><%= event.description || 'Connect with the community at this upcoming event.' %></p><div class="event-meta"><span><i class="fas fa-clock"></i> <%= event.eventDate ? new Date(event.eventDate).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : 'Time to be announced' %></span><% if (event.location) { %><span><i class="fas fa-location-dot"></i> <%= event.location %></span><% } %></div></div></article>
+            <% }) %>
+            <% if (upcomingEvents.length === 0) { %><div class="empty-state home-empty"><i class="fas fa-calendar-days empty-icon"></i><p>No upcoming events are scheduled right now. Check back soon.</p></div><% } %>
         </div>
     </div>
 </section>
 
-<section id="events" class="section">
-    <div class="container">
-        <h2>Upcoming Events</h2>
-        <p>Join our upcoming events to network, learn, and grow your business.</p>
-        <div class="cards-grid cards-grid-md">
-            <% upcomingEvents.forEach(event => { %>
-            <div class="showcase-card">
-                <h4 class="card-title"><%= event.title %></h4>
-                <p class="card-copy"><%= event.description %></p>
-                <div class="meta-row">
-                    <div class="meta-item">
-                        <i class="fas fa-calendar"></i>
-                        <%= event.eventDate ? (function() { try { return new Date(event.eventDate).toLocaleDateString(); } catch(e) { return 'TBD'; } })() : 'TBD' %>
-                    </div>
-                    <% if (event.location) { %>
-                    <div class="meta-item">
-                        <i class="fas fa-map-marker-alt"></i>
-                        <%= event.location %>
-                    </div>
-                    <% } %>
-                </div>
-            </div>
-            <% }) %>
-            <% if (upcomingEvents.length === 0) { %>
-            <div class="empty-state">
-                <i class="fas fa-calendar empty-icon"></i>
-                <p>No upcoming events scheduled. Check back soon!</p>
-            </div>
-            <% } %>
-        </div>
-    </div>
+<section id="cta" class="home-cta-section">
+    <div class="container home-cta-inner"><div><span class="eyebrow eyebrow-light">Your next connection starts here</span><h2>Bring your business into the conversation.</h2><p>Join a community that believes in trust, collaboration and shared progress.</p></div><div class="home-cta-actions"><a class="cta-button" href="/register-step1">Join Zion's Tank <i class="fas fa-arrow-right"></i></a><a class="cta-quiet-link" href="/contact">Have a question? Talk to us</a></div></div>
 </section>

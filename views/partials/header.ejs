@@ -1,26 +1,27 @@
-<header>
-    <div class="container">
-        <h1>Zion's Tank</h1>
-        <button id="hamburger-menu" class="hamburger-menu" type="button" aria-label="Open navigation menu" aria-expanded="false">
-            <span></span>
-            <span></span>
-            <span></span>
+<header class="site-header">
+    <div class="container site-header-inner">
+        <a class="brand-lockup" href="/" aria-label="Zion's Tank home">
+            <span class="brand-mark">ZT</span>
+            <span class="brand-name">Zion's Tank<small>Business community</small></span>
+        </a>
+        <button id="hamburger-menu" class="hamburger-menu" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="primary-navigation">
+            <span></span><span></span><span></span>
         </button>
-        <nav>
+        <nav id="primary-navigation" aria-label="Main navigation">
             <ul>
-                <li class="close-btn">✕</li>
+                <li class="close-btn" aria-label="Close navigation">✕</li>
                 <li><a href="/">Home</a></li>
                 <li><a href="/directory">Directory</a></li>
                 <li><a href="/marketplace">Marketplace</a></li>
                 <li><a href="/events">Events</a></li>
-                <li><a href="/dashboard">Dashboard</a></li>
-                <li><a href="/contact">Contact</a></li>
                 <% if (user) { %>
+                <li><a href="/dashboard">Dashboard</a></li>
                 <li><a href="/profile">Profile</a></li>
-                <li><button id="messages-btn" class="nav-button"><i class="fas fa-envelope"></i> Messages</button></li>
-                <li><button id="account-btn" class="nav-button"><i class="fas fa-sign-out-alt"></i> Logout</button></li>
+                <li><button id="messages-btn" class="nav-button" type="button"><i class="fas fa-envelope"></i><span>Messages</span></button></li>
+                <li><button id="account-btn" class="nav-button nav-account-button" type="button"><i class="fas fa-sign-out-alt"></i><span>Logout</span></button></li>
                 <% } else { %>
-                <li><button id="account-btn" class="nav-button"><i class="fas fa-user"></i> Login</button></li>
+                <li><a href="/contact">Contact</a></li>
+                <li><button id="account-btn" class="nav-button nav-account-button" type="button"><i class="fas fa-user"></i><span>Login</span></button></li>
                 <% } %>
             </ul>
         </nav>
