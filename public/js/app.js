@@ -1082,9 +1082,8 @@ async function handleLogin(e) {
                 }
 
                 // Reload profile if on profile page
-                if (document.getElementById('profile-content')) {
-                    loadProfile();
-                }
+                if (document.getElementById('profile-content')) loadProfile();
+                if (document.getElementById('profile-view-content') && typeof loadProfileData === 'function') loadProfileData();
                 showNotification('Welcome back, ' + result.user.firstName + '!', 'success');
             }, 1000);
         } else {
@@ -1157,8 +1156,19 @@ function checkAuthStatus() {
     const user = localStorage.getItem('currentUser');
 
     if (token && user) {
-        authToken = token;
-        currentUser = JSON.parse(user);
+        try {
+            currentUser = JSON.parse(user);
+            authToken = token;
+        } catch (error) {
+            console.warn('Stored account data is invalid; clearing the local session.', error);
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('currentUser');
+            authToken = null;
+            currentUser = null;
+        }
+    } else {
+        authToken = null;
+        currentUser = null;
     }
 
     // Always update UI to ensure correct state
@@ -1279,9 +1289,8 @@ async function handleLogout() {
     }
 
     // Reload profile if on profile page
-    if (document.getElementById('profile-content')) {
-        loadProfile();
-    }
+    if (document.getElementById('profile-content')) loadProfile();
+    if (document.getElementById('profile-view-content') && typeof loadProfileData === 'function') loadProfileData();
 
     // Show success message
     showNotification('You have been logged out successfully.', 'success');
