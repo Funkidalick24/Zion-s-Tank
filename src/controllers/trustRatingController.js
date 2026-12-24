@@ -10,8 +10,14 @@ const { computeTrustScore } = require('../utils/trust');
  */
 async function createRating(req, res) {
   try {
-    const raterId = req.user.id;
-    const { ratedId, transactionId, score, reviewText } = req.body;
+    const raterId = Number(req.user.id);
+    const { ratedId: rawRatedId, transactionId: rawTransactionId, score, reviewText } = req.body || {};
+    const ratedId = Number(rawRatedId);
+    const transactionId = Number(rawTransactionId);
+
+    if (!Number.isInteger(ratedId) || ratedId <= 0 || !Number.isInteger(transactionId) || transactionId <= 0) {
+      return res.status(400).json({ success: false, message: 'A valid ratedId and transactionId are required.' });
+    }
 
     // Check if user is trying to rate themselves
     if (raterId === ratedId) {
@@ -40,10 +46,10 @@ async function createRating(req, res) {
     const transaction = await Transaction.findByPk(transactionId);
 
     if (!transaction) {
-      return res.status(400).json({
-        success: false,
-        message: 'Transaction not found'
-      });
+      return res.status(404).json({ success: false, message: 'Transaction not found' });
+    }
+    if (transaction.status !== 'completed') {
+      return res.status(400).json({ success: false, message: 'Transaction must be completed before rating' });
     }
 
     // Check if transaction involves both users
@@ -54,14 +60,6 @@ async function createRating(req, res) {
       return res.status(400).json({
         success: false,
         message: 'Invalid transaction or users not part of transaction'
-      });
-    }
-
-    // Check if transaction is completed
-    if (transaction.status !== 'completed') {
-      return res.status(400).json({
-        success: false,
-        message: 'Transaction must be completed before rating'
       });
     }
 

@@ -19,20 +19,21 @@ async function createOrGetConversation(req, res) {
     const currentUserId = Number(req.user.id);
     const { recipientId, subject } = req.body || {};
 
-    if (!recipientId) {
-      return res.status(400).json({ success: false, message: 'recipientId is required' });
+    const parsedRecipientId = Number(recipientId);
+    if (!Number.isInteger(parsedRecipientId) || parsedRecipientId <= 0) {
+      return res.status(400).json({ success: false, message: 'A valid recipientId is required.' });
     }
-    if (Number(recipientId) === currentUserId) {
+    if (parsedRecipientId === currentUserId) {
       return res.status(400).json({ success: false, message: 'Cannot start a conversation with yourself' });
     }
 
     // Ensure recipient exists
-    const recipient = await User.findByPk(recipientId);
+    const recipient = await User.findOne({ where: { id: parsedRecipientId, isActive: true } });
     if (!recipient) {
       return res.status(404).json({ success: false, message: 'Recipient not found' });
     }
 
-    const [u1, u2] = normalizePair(currentUserId, recipientId);
+    const [u1, u2] = normalizePair(currentUserId, parsedRecipientId);
 
     // Find existing conversation
     let convo = await Conversation.findOne({
@@ -82,6 +83,10 @@ async function listMyConversations(req, res) {
       order: [
         ['lastMessageAt', 'DESC'],
         ['updatedAt', 'DESC']
+      ],
+      include: [
+        { model: User, as: 'userOne', attributes: ['id', 'firstName', 'lastName', 'businessName'] },
+        { model: User, as: 'userTwo', attributes: ['id', 'firstName', 'lastName', 'businessName'] }
       ]
     });
 
@@ -107,8 +112,8 @@ async function getConversationMessages(req, res) {
   try {
     const currentUserId = req.user.id;
     const conversationId = req.params.conversationId;
-    const page = parseInt(req.query.page || '1', 10);
-    const limit = Math.min(50, parseInt(req.query.limit || '20', 10));
+    const page = Math.max(1, Number.parseInt(req.query.page || '1', 10) || 1);
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit || '20', 10) || 20));
     const offset = (page - 1) * limit;
 
     const convo = await Conversation.findByPk(conversationId);

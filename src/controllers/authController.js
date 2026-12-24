@@ -17,13 +17,14 @@ async function register(req, res) {
       lastName,
       denominationId
     } = req.body;
-    const validation = validateRegistrationInput({ email, password, firstName, lastName, role: req.body.role });
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const validation = validateRegistrationInput({ email: normalizedEmail, password, firstName, lastName, role: req.body.role });
     if (!validation.valid) return res.status(400).json({ success: false, message: validation.message });
     const requestedRole = validation.role;
 
     // Check if user already exists
     
-    const existingUser = await User.findOne({ where: { email } });
+    const existingUser = await User.findOne({ where: { email: normalizedEmail } });
     
 
     if (existingUser) {
@@ -52,7 +53,7 @@ async function register(req, res) {
 
     // Create user
     const user = await User.create({
-      email,
+      email: normalizedEmail,
       passwordHash: hashedPassword,
       firstName,
       lastName,
@@ -101,10 +102,14 @@ async function register(req, res) {
  */
 async function login(req, res) {
   try {
-    const { email, password } = req.body;
-    
+    const { email, password } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !password) {
+      return res.status(400).json({ success: false, message: 'Email and password are required.' });
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Check if user exists
-    const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email: normalizedEmail } });
 
     if (!user) {
       return res.status(400).json({ success: false, message: 'Invalid credentials' });
@@ -248,47 +253,58 @@ async function getProfile(req, res) {
 async function updateProfile(req, res) {
   try {
     const userId = req.user.id;
-    const {
-      firstName,
-      lastName,
-      email,
-      phoneNumber,
-      address,
-      businessName,
-      businessDescription,
-      denominationId
-    } = req.body;
+    const body = req.body || {};
+    const updates = {};
 
-    // Check if email is already taken by another user
-    if (email !== req.user.email) {
-      const existingUser = await User.findOne({ where: { email } });
-      if (existingUser) {
-        return res.status(400).json({
-          success: false,
-          message: 'Email is already in use'
-        });
+    for (const field of ['firstName', 'lastName', 'phoneNumber', 'address', 'businessName', 'businessDescription']) {
+      if (Object.prototype.hasOwnProperty.call(body, field)) {
+        const value = body[field];
+        if (value !== null && (typeof value !== 'string' || value.length > (field === 'businessDescription' || field === 'address' ? 5000 : 160))) {
+          return res.status(400).json({ success: false, message: `Invalid ${field} value.` });
+        }
+        updates[field] = typeof value === 'string' ? value.trim() : value;
       }
     }
 
-    // Update user profile
-    await User.update({
-      firstName,
-      lastName,
-      email,
-      phoneNumber,
-      address,
-      businessName,
-      businessDescription,
-      denominationId: denominationId || null
-    }, { where: { id: userId } });
+    if (Object.prototype.hasOwnProperty.call(body, 'email')) {
+      if (typeof body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()) || body.email.length > 254) {
+        return res.status(400).json({ success: false, message: 'A valid email address is required.' });
+      }
+      const email = body.email.trim().toLowerCase();
+      if (email !== String(req.user.email).toLowerCase()) {
+        const existingUser = await User.findOne({ where: { email } });
+        if (existingUser) return res.status(409).json({ success: false, message: 'Email is already in use.' });
+      }
+      updates.email = email;
+    }
 
-    res.status(200).json({
+    if (Object.prototype.hasOwnProperty.call(body, 'denominationId')) {
+      if (body.denominationId === null || body.denominationId === '') {
+        updates.denominationId = null;
+      } else {
+        const parsedId = Number(body.denominationId);
+        if (!Number.isInteger(parsedId) || parsedId <= 0 || !(await Denomination.findByPk(parsedId))) {
+          return res.status(400).json({ success: false, message: 'Invalid denomination.' });
+        }
+        updates.denominationId = parsedId;
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: 'No valid profile fields were provided.' });
+    }
+
+    await User.update(updates, { where: { id: userId } });
+    const updatedUser = await User.findByPk(userId, { attributes: { exclude: ['passwordHash'] } });
+
+    return res.status(200).json({
       success: true,
-      message: 'Profile updated successfully'
+      message: 'Profile updated successfully',
+      user: updatedUser
     });
   } catch (error) {
     console.error('Update profile error:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Server error updating profile'
     });
@@ -310,6 +326,8 @@ async function changePassword(req, res) {
 
     // Get user with password hash
     const user = await User.findByPk(userId);
+
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
     // Verify current password
     const isCurrentPasswordValid = await comparePassword(currentPassword, user.passwordHash);

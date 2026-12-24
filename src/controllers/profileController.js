@@ -97,7 +97,10 @@ async function updateProfile(req, res) {
 async function updatePassword(req, res) {
   try {
     const userId = req.user.id;
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || newPassword.length < 10 || newPassword.length > 128) {
+      return res.status(400).json({ success: false, message: 'Provide your current password and a new password between 10 and 128 characters.' });
+    }
 
     // Get user with password hash
     const user = await User.findByPk(userId);
@@ -125,7 +128,8 @@ async function updatePassword(req, res) {
 
     // Update password
     await user.update({
-      passwordHash: hashedPassword
+      passwordHash: hashedPassword,
+      tokenVersion: Number(user.tokenVersion || 0) + 1
     });
 
     res.status(200).json({
@@ -151,7 +155,9 @@ async function getPublicProfile(req, res) {
     const userId = req.params.userId;
 
     // Get user without sensitive information
-    const user = await User.findByPk(userId, {
+    const user = await User.findOne({
+      where: { id: userId, isActive: true },
+      attributes: ['id', 'firstName', 'lastName', 'businessName', 'businessDescription', 'profileImageUrl', 'isVerified', 'trustScore', 'denominationId', 'createdAt'],
       include: [
         {
           model: Denomination,

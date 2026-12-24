@@ -227,69 +227,114 @@ function closeAllPopovers() {
 }
 
 async function loadMessages() {
-    try {
-        const headers = {};
-        if (authToken) {
-            headers['Authorization'] = `Bearer ${authToken}`;
-        }
+    if (!authToken) {
+        showNotification('Please log in to view your messages.', 'info');
+        return;
+    }
 
-        const response = await fetch('/api/messages', { headers });
-        if (response.ok) {
-            const messages = await response.json();
-            displayMessages(messages.data || messages);
-        } else {
-            console.error('Failed to load messages');
+    try {
+        const response = await fetch('/api/conversations', {
+            headers: { Authorization: `Bearer ${authToken}` }
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Failed to load conversations.');
         }
+        displayMessages(result.conversations || []);
     } catch (error) {
-        console.error('Error loading messages:', error);
+        console.error('Error loading conversations:', error);
+        showNotification(error.message || 'Unable to load messages.', 'error');
     }
 }
 
-function displayMessages(messages) {
+function displayMessages(conversations) {
     const messagesList = document.getElementById('messages-list');
     if (!messagesList) return;
 
     messagesList.innerHTML = '';
-
-    if (!messages || messages.length === 0) {
-        messagesList.innerHTML = '<p>No messages yet.</p>';
+    if (!conversations || conversations.length === 0) {
+        messagesList.innerHTML = '<p>No conversations yet.</p>';
         return;
     }
 
-    messages.forEach(message => {
-        const messageItem = document.createElement('div');
-        messageItem.className = 'message-item';
-        messageItem.innerHTML = `
-            <strong>${escapeHtml(message.sender || 'Unknown')}</strong><br>
-            <small>${escapeHtml(message.subject || message.content?.substring(0, 50) + '...' || 'No subject')}</small>
+    conversations.forEach(conversation => {
+        const otherUser = Number(conversation.userOneId) === Number(currentUser?.id)
+            ? conversation.userTwo
+            : conversation.userOne;
+        const otherUserName = otherUser
+            ? (otherUser.businessName || `${otherUser.firstName || ''} ${otherUser.lastName || ''}`.trim())
+            : `Member #${Number(Number(conversation.userOneId) === Number(currentUser?.id) ? conversation.userTwoId : conversation.userOneId)}`;
+        const item = document.createElement('div');
+        item.className = 'message-item';
+        item.innerHTML = `
+            <strong>${escapeHtml(otherUserName || 'Member')}</strong>
+            <small>${Number(conversation.unreadCount || 0)} unread message(s)</small>
         `;
-        messageItem.addEventListener('click', () => openMessageThread(message.id));
-        messagesList.appendChild(messageItem);
+        item.addEventListener('click', () => openMessageThread(conversation.id));
+        messagesList.appendChild(item);
     });
 }
 
-async function openMessageThread(messageId) {
+async function openMessageThread(conversationId) {
+    if (!authToken) {
+        showLoginModal();
+        return;
+    }
+
     try {
-        const response = await fetch(`/api/messages/${messageId}`);
-        const data = await response.json();
-        if (!data.success) {
-            showNotification('Failed to load message thread', 'error');
-            return;
+        const response = await fetch(`/api/conversations/${Number(conversationId)}/messages`, {
+            headers: { Authorization: `Bearer ${authToken}` }
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Failed to load conversation.');
         }
-        const thread = data.thread || [data.message];
+
         const modal = document.getElementById('message-modal');
         const content = document.getElementById('message-thread-content');
-        content.innerHTML = `<h2>Message Thread</h2>` +
-            thread.map(msg => `
-                <div class='message-thread-item'>
-                    <div class='message-thread-from'>From: ${escapeHtml(msg.senderName || msg.sender || 'Unknown')}</div>
-                    <div class='message-thread-time'>${msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ''}</div>
-                    <div class='message-thread-body'>${escapeHtml(msg.content || msg.text || '')}</div>
-                </div>
-            `).join('');
+        const messages = result.messages || [];
+        content.innerHTML = `
+            <h2>Conversation</h2>
+            <div class="message-thread-list">
+                ${messages.map(msg => `
+                    <div class="message-thread-item">
+                        <strong>${Number(msg.senderId) === Number(currentUser?.id) ? 'You' : 'Member'}</strong>
+                        <div class="message-thread-time">${msg.createdAt ? new Date(msg.createdAt).toLocaleString() : ''}</div>
+                        <div class="message-thread-body">${escapeHtml(msg.content || '')}</div>
+                    </div>
+                `).join('')}
+            </div>
+            <form id="conversation-reply-form">
+                <label for="conversation-reply">Reply</label>
+                <textarea id="conversation-reply" name="content" maxlength="5000" required></textarea>
+                <button type="submit" class="cta-button">Send message</button>
+            </form>
+        `;
         modal.style.display = 'block';
+
+        const replyForm = document.getElementById('conversation-reply-form');
+        replyForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const contentValue = document.getElementById('conversation-reply').value.trim();
+            if (!contentValue) return;
+            const sendResponse = await fetch(`/api/conversations/${Number(conversationId)}/messages`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${authToken}`
+                },
+                body: JSON.stringify({ content: contentValue })
+            });
+            const sendResult = await sendResponse.json();
+            if (!sendResponse.ok || !sendResult.success) {
+                showNotification(sendResult.message || 'Unable to send message.', 'error');
+                return;
+            }
+            await openMessageThread(conversationId);
+        });
     } catch (error) {
-        showNotification('Error loading message thread', 'error');
+        console.error('Error loading conversation:', error);
+        showNotification(error.message || 'Unable to load conversation.', 'error');
     }
 }
 
@@ -497,50 +542,44 @@ function closeProductModal() {
 }
 
 async function contactSeller(productId) {
-    if (!window.currentUser) {
+    if (!currentUser || !authToken) {
         showLoginModal();
-        showNotification('Please login to contact sellers', 'info');
+        showNotification('Please log in to contact sellers.', 'info');
         return;
     }
-    // Show contact form in the product modal
-    const modal = document.getElementById('product-modal');
-    const content = document.getElementById('product-detail-content');
-    content.innerHTML = `<h2>Contact Seller</h2>
-        <form id='contact-seller-form'>
-            <div class='form-group'>
-                <label for='message'>Message</label>
-                <textarea id='message' name='message' rows='4' required></textarea>
-            </div>
-            <div class="modal-action-row">
-                <button type='submit' class='cta-button'><i class='fas fa-paper-plane'></i> Send Message</button>
-                <button type='button' class='cta-button button-secondary' onclick='viewProduct(${productId})'>Back to Product</button>
-            </div>
-            <div id='contact-seller-message'></div>
-        </form>`;
-    modal.style.display = 'block';
-    document.getElementById('contact-seller-form').addEventListener('submit', async function(e) {
-        e.preventDefault();
-        const message = document.getElementById('message').value;
-        try {
-            const response = await fetch(`/api/products/${productId}/contact`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${window.authToken}`
-                },
-                body: JSON.stringify({ message })
-            });
-            const result = await response.json();
-            if (result.success) {
-                document.getElementById('contact-seller-message').innerHTML = '<div class="message success">Message sent to seller!</div>';
-            } else {
-                document.getElementById('contact-seller-message').innerHTML = `<div class="message error">${escapeHtml(result.message || 'Failed to send message.')}</div>`;
-            }
-        } catch (error) {
-            document.getElementById('contact-seller-message').innerHTML = '<div class="message error">Network error. Please try again.</div>';
+
+    try {
+        const productResponse = await fetch(`/api/products/${Number(productId)}`);
+        const productResult = await productResponse.json();
+        if (!productResponse.ok || !productResult.success) {
+            throw new Error(productResult.message || 'Unable to load seller details.');
         }
-    });
+
+        const sellerId = Number(productResult.product?.seller?.id || productResult.product?.sellerId);
+        if (!sellerId || sellerId === Number(currentUser.id)) {
+            throw new Error('This seller cannot be contacted from your account.');
+        }
+
+        const conversationResponse = await fetch('/api/conversations', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${authToken}`
+            },
+            body: JSON.stringify({ recipientId: sellerId, subject: productResult.product.name })
+        });
+        const conversationResult = await conversationResponse.json();
+        if (!conversationResponse.ok || !conversationResult.success) {
+            throw new Error(conversationResult.message || 'Unable to start a conversation.');
+        }
+
+        await openMessageThread(conversationResult.conversation.id);
+    } catch (error) {
+        console.error('Contact seller error:', error);
+        showNotification(error.message || 'Unable to contact seller.', 'error');
+    }
 }
+
 window.viewProduct = viewProduct;
 window.contactSeller = contactSeller;
 window.closeProductModal = closeProductModal;
@@ -1046,9 +1085,8 @@ async function handleLogin(e) {
                 }
 
                 // Reload profile if on profile page
-                if (document.getElementById('profile-content')) {
-                    loadProfile();
-                }
+                if (document.getElementById('profile-content')) loadProfile();
+                if (document.getElementById('profile-view-content') && typeof loadProfileData === 'function') loadProfileData();
                 showNotification('Welcome back, ' + result.user.firstName + '!', 'success');
             }, 1000);
         } else {
@@ -1121,8 +1159,19 @@ function checkAuthStatus() {
     const user = localStorage.getItem('currentUser');
 
     if (token && user) {
-        authToken = token;
-        currentUser = JSON.parse(user);
+        try {
+            currentUser = JSON.parse(user);
+            authToken = token;
+        } catch (error) {
+            console.warn('Stored account data is invalid; clearing the local session.', error);
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('currentUser');
+            authToken = null;
+            currentUser = null;
+        }
+    } else {
+        authToken = null;
+        currentUser = null;
     }
 
     // Always update UI to ensure correct state
@@ -1243,9 +1292,8 @@ async function handleLogout() {
     }
 
     // Reload profile if on profile page
-    if (document.getElementById('profile-content')) {
-        loadProfile();
-    }
+    if (document.getElementById('profile-content')) loadProfile();
+    if (document.getElementById('profile-view-content') && typeof loadProfileData === 'function') loadProfileData();
 
     // Show success message
     showNotification('You have been logged out successfully.', 'success');

@@ -7,7 +7,7 @@ const { authenticate } = require('../middleware/auth');
 // Public routes
 router.post('/register', register);
 router.post('/login', login);
-router.post('/logout', logout);
+router.post('/logout', authenticate, logout);
 
 // Protected routes
 router.post('/logout-all', authenticate, logoutAll);

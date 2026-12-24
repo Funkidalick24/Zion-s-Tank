@@ -10,7 +10,7 @@ const {
 const { optionalAuthenticate } = require('../middleware/auth');
 
 // Public routes (no authentication required)
-router.get('/', getDirectory);
+router.get('/', optionalAuthenticate, getDirectory);
 router.get('/denominations', getDenominations);
 
 module.exports = router;
