@@ -63,14 +63,6 @@ async function createRating(req, res) {
       });
     }
 
-    // Check if transaction is completed
-    if (transaction.status !== 'completed') {
-      return res.status(400).json({
-        success: false,
-        message: 'Transaction must be completed before rating'
-      });
-    }
-
     // Create rating
     const rating = await TrustRating.create({
       raterId,
