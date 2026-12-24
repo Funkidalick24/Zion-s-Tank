@@ -299,6 +299,117 @@ async function getAdminOverview(req, res) {
   }
 }
 
+async function getPendingProducts(req, res) {
+  try {
+    const products = await Product.findAll({
+      where: {
+        isApproved: false,
+        isActive: true
+      },
+      include: [
+        {
+          model: User,
+          as: 'seller',
+          attributes: ['id', 'firstName', 'lastName', 'businessName', 'email']
+        },
+        {
+          model: require('../models').Category,
+          as: 'category'
+        }
+      ],
+      order: [['createdAt', 'ASC']]
+    });
+
+    return res.json({ success: true, products });
+  } catch (error) {
+    console.error('Pending products error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve pending products.'
+    });
+  }
+}
+
+async function moderateProduct(req, res) {
+  try {
+    const productId = Number(req.params.productId);
+    const { approved, note } = req.body || {};
+
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid product ID.'
+      });
+    }
+
+    if (typeof approved !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid approval decision is required.'
+      });
+    }
+
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Feedback must be 1,000 characters or fewer.'
+      });
+    }
+
+    if (!approved && !(note || '').trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide feedback when returning a listing.'
+      });
+    }
+
+    const product = await Product.findByPk(productId);
+
+    if (!product || !product.isActive) {
+      return res.status(404).json({
+        success: false,
+        message: 'Active product not found.'
+      });
+    }
+
+    if (product.isApproved) {
+      return res.status(409).json({
+        success: false,
+        message: 'This product has already been approved.'
+      });
+    }
+
+    await product.update({
+      isApproved: approved,
+      moderationNote: approved ? null : note.trim()
+    });
+
+    await createNotification({
+      userId: product.sellerId,
+      type: 'product',
+      title: approved ? 'Product approved' : 'Product needs changes',
+      body: approved
+        ? `Your listing "${product.name}" has been approved.`
+        : `Your listing "${product.name}" needs changes: ${note.trim()}`,
+      resourceType: 'product',
+      resourceId: product.id
+    });
+
+    return res.json({
+      success: true,
+      message: approved
+        ? 'Product approved successfully.'
+        : 'Product returned to seller with feedback.'
+    });
+  } catch (error) {
+    console.error('Product moderation error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to moderate product.'
+    });
+  }
+}
+
 module.exports = {
   getPendingProducts,
   moderateProduct,
