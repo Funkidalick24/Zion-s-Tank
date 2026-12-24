@@ -3,6 +3,7 @@ function escapeHtml(value) {
 }
 
 // Profile management functionality
+const getProfileToken = () => localStorage.getItem('authToken') || '';
 
 document.addEventListener('DOMContentLoaded', function() {
     // Load profile data when page loads
@@ -16,7 +17,11 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Tab switching functionality for profile
-function showProfileTab(tabName) {
+function showProfileTab(tabName, button) {
+    const tabIds = { view: 'view-profile-tab', edit: 'edit-profile-tab', security: 'security-tab', verification: 'verification-tab' };
+    const selectedTab = document.getElementById(tabIds[tabName]);
+    if (!selectedTab) return;
+
     // Hide all tabs
     const tabs = document.querySelectorAll('.admin-tab-content');
     tabs.forEach(tab => tab.classList.remove('active'));
@@ -26,10 +31,11 @@ function showProfileTab(tabName) {
     tabButtons.forEach(button => button.classList.remove('active'));
 
     // Show selected tab
-    document.getElementById(tabName + '-profile-tab').classList.add('active');
+    selectedTab.classList.add('active');
 
-    // Add active class to clicked button
-    event.target.classList.add('active');
+    // Add active class to clicked button without relying on the deprecated global event.
+    const selectedButton = button || document.querySelector(`.admin-tab[onclick*="${tabName}"]`);
+    if (selectedButton) selectedButton.classList.add('active');
 
     // Load data for the selected tab
     if (tabName === 'view') {
@@ -43,11 +49,15 @@ function showProfileTab(tabName) {
 
 // Load profile data for viewing
 async function loadProfileData() {
+    const token = getProfileToken();
+    if (!token) {
+        showMessage('profile-view-content', 'Please log in to view your profile.', 'error');
+        return;
+    }
+
     try {
         const response = await fetch('/api/auth/profile', {
-            headers: {
-                'Authorization': `Bearer ${authToken}`
-            }
+            headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (response.ok) {
@@ -133,11 +143,15 @@ function displayProfileData(user) {
 
 // Load data for editing profile
 async function loadEditProfileData() {
+    const token = getProfileToken();
+    if (!token) {
+        showMessage('edit-profile-form', 'Please log in to edit your profile.', 'error');
+        return;
+    }
+
     try {
         const response = await fetch('/api/auth/profile', {
-            headers: {
-                'Authorization': `Bearer ${authToken}`
-            }
+            headers: { 'Authorization': `Bearer ${token}` }
         });
 
         if (response.ok) {
@@ -169,11 +183,7 @@ function populateEditForm(user) {
 // Load denominations for the edit form
 async function loadDenominationsForEdit() {
     try {
-        const response = await fetch('/api/admin/denominations', {
-            headers: {
-                'Authorization': `Bearer ${authToken}`
-            }
-        });
+        const response = await fetch('/api/denominations');
 
         if (response.ok) {
             const result = await response.json();
@@ -234,7 +244,7 @@ function setupProfileFormHandlers() {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
+                        'Authorization': `Bearer ${getProfileToken()}`
                     },
                     body: JSON.stringify(profileData)
                 });
